@@ -271,3 +271,116 @@ pub fn ImagePicker(
         }
     }
 }
+
+// ── Line icons (stroke-only, 24x24, currentColor) ───────────────────────
+
+/// Minimal outline icons used by the navigation rail.
+/// The visual language mirrors the reference: 1.6 px strokes, rounded joins,
+/// no fills, 24x24 viewBox.  Keeping them inline avoids an icon-font request.
+#[component]
+pub fn TabIcon(tab_key: String, #[props(default = 22)] size: u32) -> Element {
+    match tab_key.as_str() {
+        "overview" => rsx! {
+            svg {
+                class: "tab-icon",
+                view_box: "0 0 24 24",
+                width: "{size}",
+                height: "{size}",
+                fill: "none",
+                stroke: "currentColor",
+                stroke_width: "1.6",
+                stroke_linecap: "round",
+                stroke_linejoin: "round",
+                rect { x: "4", y: "4", width: "6", height: "6", rx: "1" }
+                rect { x: "14", y: "4", width: "6", height: "6", rx: "1" }
+                rect { x: "4", y: "14", width: "6", height: "6", rx: "1" }
+                rect { x: "14", y: "14", width: "6", height: "6", rx: "1" }
+            }
+        },
+        "capture" => rsx! {
+            svg {
+                class: "tab-icon",
+                view_box: "0 0 24 24",
+                width: "{size}",
+                height: "{size}",
+                fill: "none",
+                stroke: "currentColor",
+                stroke_width: "1.6",
+                stroke_linecap: "round",
+                stroke_linejoin: "round",
+                path { d: "M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z" }
+                path { d: "M4 7.5 12 12l8-4.5" }
+                path { d: "M12 12v9" }
+            }
+        },
+        "predict" => rsx! {
+            svg {
+                class: "tab-icon",
+                view_box: "0 0 24 24",
+                width: "{size}",
+                height: "{size}",
+                fill: "none",
+                stroke: "currentColor",
+                stroke_width: "1.6",
+                stroke_linecap: "round",
+                stroke_linejoin: "round",
+                path { d: "M4 8V5a1 1 0 0 1 1-1h3" }
+                path { d: "M16 4h3a1 1 0 0 1 1 1v3" }
+                path { d: "M20 16v3a1 1 0 0 1-1 1h-3" }
+                path { d: "M8 20H5a1 1 0 0 1-1-1v-3" }
+                circle { cx: "12", cy: "12", r: "3.2" }
+                path { d: "M12 8.8v-1.3" }
+                path { d: "M12 16.5v-1.3" }
+            }
+        },
+        "compare" => rsx! {
+            svg {
+                class: "tab-icon",
+                view_box: "0 0 24 24",
+                width: "{size}",
+                height: "{size}",
+                fill: "none",
+                stroke: "currentColor",
+                stroke_width: "1.6",
+                stroke_linecap: "round",
+                stroke_linejoin: "round",
+                path { d: "M12 3 21 8l-9 5-9-5 9-5Z" }
+                path { d: "M3 12l9 5 9-5" }
+                path { d: "M3 16l9 5 9-5" }
+            }
+        },
+        "dataset" => rsx! {
+            svg {
+                class: "tab-icon",
+                view_box: "0 0 24 24",
+                width: "{size}",
+                height: "{size}",
+                fill: "none",
+                stroke: "currentColor",
+                stroke_width: "1.6",
+                stroke_linecap: "round",
+                stroke_linejoin: "round",
+                rect { x: "3", y: "4", width: "18", height: "16", rx: "2" }
+                circle { cx: "8.5", cy: "9.5", r: "1.5" }
+                path { d: "m21 15-5-5L5 20" }
+            }
+        },
+        "models" => rsx! {
+            svg {
+                class: "tab-icon",
+                view_box: "0 0 24 24",
+                width: "{size}",
+                height: "{size}",
+                fill: "none",
+                stroke: "currentColor",
+                stroke_width: "1.6",
+                stroke_linecap: "round",
+                stroke_linejoin: "round",
+                path { d: "m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3Z" }
+            }
+        },
+        _ => {
+            rsx! { svg { class: "tab-icon", view_box: "0 0 24 24", width: "{size}", height: "{size}" } }
+        }
+    }
+}

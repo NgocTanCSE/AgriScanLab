@@ -39,8 +39,11 @@ pub fn PredictTab() -> Element {
 
     let mut selected_model = model();
     if selected_model.is_empty() {
+        // HSV is the clearer baseline to show first; HOG is one click away.
         selected_model = models
-            .first()
+            .iter()
+            .find(|entry| entry.name == "hsv_logreg_rice")
+            .or_else(|| models.first())
             .map(|entry| entry.name.clone())
             .unwrap_or_default();
     }
@@ -316,6 +319,7 @@ pub fn PredictTab() -> Element {
                                 for entry in models.iter() {
                                     option {
                                         value: "{entry.name}",
+                                        selected: entry.name == selected_model,
                                         "{entry.name} · v{entry.version}"
                                     }
                                 }

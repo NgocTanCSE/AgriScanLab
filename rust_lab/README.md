@@ -25,6 +25,14 @@ docker compose -p agriscan-rust -f rust_lab/docker-compose.rust.yml ps
 
 Mở `http://localhost:8890/lab/`.
 
+Migrate DB từ stack PHP cũ (một lần; destructive với DB Rust):
+
+```bash
+cd /home/ngoctan/Downloads/AgriScanLab
+./scripts/migrate-db-to-rust.sh
+```
+
+
 Rust API + UI + inference + Postgres; độc lập stack PHP/Python `8887`.
 
 ## Chạy dev API trên host

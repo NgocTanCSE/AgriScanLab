@@ -29,10 +29,9 @@ Bản lab nằm trong cùng repo nhưng chạy độc lập bằng Docker, khôn
 ### Plan B — Rust full-stack (khuyến nghị, nhẹ nhất)
 
 ```bash
-cd rust_lab/web && trunk build --release && cd ../..
-docker compose -p agriscan-rust -f rust_lab/docker-compose.rust.yml up --build -d
+./scripts/rust-up.sh          # build UI + docker compose
+./scripts/rust-smoke.sh       # smoke test
 # mở http://localhost:8890/lab/
-./scripts/rust-smoke.sh
 ```
 
 - API + UI + inference: `http://localhost:8890`

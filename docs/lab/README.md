@@ -10,15 +10,18 @@ Bản lab nằm ở `/home/ngoctan/Downloads/AgriScanLab`. App gốc
 ```bash
 cd /home/ngoctan/Downloads/AgriScanLab
 
-# Build Dioxus/WASM UI (một lần, hoặc sau khi sửa UI)
-cd rust_lab/web
-trunk build --release
-cd ../..
+# Build UI + chạy Rust API + UI + inference + PostgreSQL
+./scripts/rust-up.sh
 
-# Rust API + UI + inference + PostgreSQL
-docker compose -p agriscan-rust -f rust_lab/docker-compose.rust.yml up --build -d
-docker compose -p agriscan-rust -f rust_lab/docker-compose.rust.yml ps
+# Test
 ./scripts/rust-smoke.sh
+```
+
+Hoặc chạy tay:
+
+```bash
+cd rust_lab/web && trunk build --release && cd ../..
+docker compose -p agriscan-rust -f rust_lab/docker-compose.rust.yml up --build -d
 ```
 
 Mở:
@@ -28,6 +31,18 @@ Mở:
 - PostgreSQL: `localhost:15434` (db `agriscan_lab`)
 
 Rust image ~**144 MB**, API RAM ~**5 MB**; không cần PHP/Apache/Python runtime.
+
+Migrate DB cũ sang Rust (một lần; destructive với DB Rust):
+
+```bash
+./scripts/migrate-db-to-rust.sh
+# dump cũ -> /tmp/agriscan_lab_old.sql
+# restore vào agriscan-rust-postgres
+```
+
+Đã migrate bản hiện tại: **200 scans, 1 user, 0 lab_captures** từ stack cũ
+sang Rust Postgres `15434`. Ảnh upload lab cũ (`db/api/uploads/lab/`) nếu có
+thì copy tay sang `rust_lab/uploads/lab/`.
 
 ### Plan A — PHP/Python (bản cũ, để đối chiếu)
 

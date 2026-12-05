@@ -41,6 +41,91 @@ a:hover {
   text-decoration: underline;
 }
 
+/* ── App shell + navigation rail ──────────────────────────────────────── */
+
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.workspace {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.rail {
+  width: 96px;
+  flex: 0 0 96px;
+  padding: 16px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #1d2a22;
+  border-right: 1px solid #2c3d32;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 30;
+}
+
+.rail-logo {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 14px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--green);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+
+.rail-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #aebdb2;
+  border-radius: 12px;
+  padding: 10px 4px 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font: inherit;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.rail-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #e8efe9;
+}
+
+.rail-item.active {
+  background: rgba(47, 143, 94, 0.18);
+  color: #ffffff;
+  box-shadow: inset 2px 0 0 var(--green-2);
+}
+
+.rail-label {
+  font-size: 10px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.tab-icon {
+  display: block;
+  flex: 0 0 auto;
+}
+
 /* ── Header ───────────────────────────────────────────────────────────── */
 
 .topbar {
@@ -809,6 +894,53 @@ td code {
 }
 
 /* ── Responsive ───────────────────────────────────────────────────────── */
+
+@media (max-width: 700px) {
+  .app-shell {
+    flex-direction: column;
+  }
+
+  .rail {
+    width: 100%;
+    flex: 0 0 auto;
+    height: auto;
+    flex-direction: row;
+    gap: 4px;
+    padding: 8px;
+    position: sticky;
+    top: 0;
+    border-right: 0;
+    border-bottom: 1px solid #2c3d32;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .rail-logo {
+    display: none;
+  }
+
+  .rail-item {
+    width: auto;
+    min-width: 74px;
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 10px;
+  }
+
+  .rail-item.active {
+    box-shadow: inset 0 -2px 0 var(--green-2);
+  }
+
+  .rail-label {
+    font-size: 11px;
+  }
+
+  .topbar {
+    position: static;
+  }
+}
 
 @media (max-width: 900px) {
   .cards {

@@ -112,51 +112,58 @@ fn App() -> Element {
     };
 
     rsx! {
-        header { class: "topbar",
-            div { class: "brand",
-                div { class: "brand-mark", "AL" }
-                div {
-                    h1 { "AgriScan Lab" }
-                    p { "Phiên bản thực nghiệm · Rust/WASM · kiểm chứng chéo vườn" }
-                }
+        div { class: "app-shell",
+            aside { class: "rail", aria_label: "Lab sections",
+                div { class: "rail-logo", aria_hidden: "true", "AL" }
+                { TABS.iter().copied().map(|(key, label)| {
+                    let class = if current_tab == key { "rail-item active" } else { "rail-item" };
+                    rsx! {
+                        button {
+                            class,
+                            r#type: "button",
+                            title: "{label}",
+                            aria_label: "{label}",
+                            onclick: move |_evt: MouseEvent| {
+                                ui::set_signal(tab, key.to_string());
+                                ctx.on_tab(key);
+                            },
+                            ui::TabIcon { tab_key: key.to_string() }
+                            span { class: "rail-label", "{label}" }
+                        }
+                    }
+                }) }
             }
-            div { class: "{health_class}",
-                span { class: "dot" }
-                span { "{health_text}" }
-            }
-        }
 
-        nav { class: "tabs", aria_label: "Lab sections",
-            { TABS.iter().copied().map(|(key, label)| {
-                let class = if current_tab == key { "tab active" } else { "tab" };
-                rsx! {
-                    button {
-                        class,
-                        r#type: "button",
-                        onclick: move |_evt: MouseEvent| {
-                            ui::set_signal(tab, key.to_string());
-                            ctx.on_tab(key);
-                        },
-                        "{label}"
+            div { class: "workspace",
+                header { class: "topbar",
+                    div { class: "brand",
+                        div {
+                            h1 { "AgriScan Lab" }
+                            p { "Phiên bản thực nghiệm · Rust/WASM · kiểm chứng chéo vườn" }
+                        }
+                    }
+                    div { class: "{health_class}",
+                        span { class: "dot" }
+                        span { "{health_text}" }
                     }
                 }
-            }) }
-        }
 
-        main {
-            if let Some(message) = banner.as_ref() {
-                div { class: "banner error", "{message}" }
-            }
-            {panel}
-        }
+                main {
+                    if let Some(message) = banner.as_ref() {
+                        div { class: "banner error", "{message}" }
+                    }
+                    {panel}
+                }
 
-        footer { class: "footer",
-            span { "AgriScan Lab · dữ liệu cục bộ · không thay thế chẩn đoán chuyên gia" }
-            a {
-                href: "/api/lab/health",
-                target: "_blank",
-                rel: "noreferrer",
-                "API health"
+                footer { class: "footer",
+                    span { "AgriScan Lab · dữ liệu cục bộ · không thay thế chẩn đoán chuyên gia" }
+                    a {
+                        href: "/api/lab/health",
+                        target: "_blank",
+                        rel: "noreferrer",
+                        "API health"
+                    }
+                }
             }
         }
     }
