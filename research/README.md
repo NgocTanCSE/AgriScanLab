@@ -107,7 +107,25 @@ python scripts/stats_tests.py --config configs/models.yaml
 Pilot cho thấy dữ liệu public có confound màu/nền mạnh; kết quả cuối cần mask lá
 chuẩn, CNN và OOD lớn hơn.
 
+## Export cho Rust Plan B
+
+```bash
+python3 research/scripts/export_rust_models.py
+# hoặc chỉ kiểm tra:
+python3 research/scripts/export_rust_models.py --check-only
+```
+
+Output:
+
+- `rust_lab/models/hsv_logreg_rice.json` — 4×521, grouped 99,93%.
+- `rust_lab/models/hog_logreg_rice.json` — 4×8100, grouped 66,59%.
+- `research/data/parity/parity_images.json` — 10 ảnh, feature HSV/HOG.
+- `research/data/parity/parity_predictions.json` — 200 ảnh, top-1/top-k Python.
+
+Parity Rust vs Python: **200/200** top-1 cho cả hai model.
+
 ## Liên kết
 
 - Kế hoạch đầy đủ: [`../tasks/lab-plan.md`](../tasks/lab-plan.md)
+- Kế hoạch Rust: [`../tasks/rust-plan-b.md`](../tasks/rust-plan-b.md)
 - App gốc (không sửa): `/home/ngoctan/Downloads/DetectPLanet`

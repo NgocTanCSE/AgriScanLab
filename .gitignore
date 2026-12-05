@@ -61,6 +61,13 @@ __pycache__/
 # Runtime lab uploads (do not commit user photos)
 db/api/uploads/lab/
 
+# Rust lab artifacts
+rust_lab/target/
+rust_lab/web/dist/
+rust_lab/uploads/*
+!rust_lab/uploads/.gitkeep
+rust_lab/.env.rust
+
 # Cloudflare Workers
 workers/ai-worker/node_modules/
 workers/ai-worker/.wrangler/

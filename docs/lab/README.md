@@ -5,21 +5,39 @@ Bản lab nằm ở `/home/ngoctan/Downloads/AgriScanLab`. App gốc
 
 ## 1. Chạy nhanh
 
+### Plan B — Rust full-stack (khuyến nghị)
+
 ```bash
 cd /home/ngoctan/Downloads/AgriScanLab
 
-# Lần đầu: cấp quyền ghi cho thư mục uploads (bind mount từ host)
-chmod -R 777 db/api/uploads
+# Build Dioxus/WASM UI (một lần, hoặc sau khi sửa UI)
+cd rust_lab/web
+trunk build --release
+cd ../..
 
-# Build + chạy toàn bộ stack lab
-docker compose -p agriscan-lab -f docker-compose.lab.yml up --build -d
-
-# Kiểm tra
-docker compose -p agriscan-lab -f docker-compose.lab.yml ps
-curl -s http://localhost:8887/lab/health | python3 -m json.tool
+# Rust API + UI + inference + PostgreSQL
+docker compose -p agriscan-rust -f rust_lab/docker-compose.rust.yml up --build -d
+docker compose -p agriscan-rust -f rust_lab/docker-compose.rust.yml ps
+./scripts/rust-smoke.sh
 ```
 
-Mở trình duyệt:
+Mở:
+
+- **Rust Lab UI:** http://localhost:8890/lab/
+- API health: http://localhost:8890/api/lab/health
+- PostgreSQL: `localhost:15434` (db `agriscan_lab`)
+
+Rust image ~**144 MB**, API RAM ~**5 MB**; không cần PHP/Apache/Python runtime.
+
+### Plan A — PHP/Python (bản cũ, để đối chiếu)
+
+```bash
+cd /home/ngoctan/Downloads/AgriScanLab
+chmod -R 777 db/api/uploads
+docker compose -p agriscan-lab -f docker-compose.lab.yml up --build -d
+```
+
+Mở:
 
 - **Lab Web Console:** http://localhost:8887/lab/
 - API health: http://localhost:8887/health
@@ -42,8 +60,15 @@ Smoke test tự động:
 | PostgreSQL | `agriscan-lab-postgres` | `15433` | DB `agriscan_lab` |
 | Lab Web | (static trong API) | `8887/lab/` | HTML/JS thuần, không build |
 
-Không dùng chung container/volume/DB với app gốc. Compose project là
-`agriscan-lab`.
+### Plan B — Rust
+
+| Thành phần | Container | Host port | Vai trò |
+|---|---|---|---|
+| Rust API + UI + inference | `agriscan-rust-api` | `8890` | `/api/lab/*`, `/lab/`, `/uploads/lab/*` |
+| PostgreSQL | `agriscan-rust-postgres` | `15434` | DB `agriscan_lab` |
+
+Compose project `agriscan-rust`; độc lập với stack PHP/Python `agriscan-lab`
+và app gốc.
 
 ## 3. Luồng sử dụng
 
@@ -56,8 +81,10 @@ Không dùng chung container/volume/DB với app gốc. Compose project là
 4. **Dữ liệu:** tab `Dữ liệu`, lọc theo vườn/nhãn, xoá mẫu, xuất CSV.
 5. **Mô hình:** tab `Mô hình`, xem model/version/metrics.
 
-Ảnh upload nằm trong `db/api/uploads/lab/` (host) và
-`/var/www/html/uploads/lab/` (container).
+Ảnh upload:
+
+- Plan A: `db/api/uploads/lab/` (host) → `/var/www/html/uploads/lab/` (container).
+- Plan B: `rust_lab/uploads/lab/` (host) → `/app/uploads/lab/` (container).
 
 ## 4. Model đang có
 
@@ -68,6 +95,16 @@ Không dùng chung container/volume/DB với app gốc. Compose project là
 
 Hai model được train từ bộ `Rice Leaf Disease Images` (5.932 ảnh, 4 lớp bệnh,
 29 nhóm chụp gốc). Metrics lưu trong `research/outputs/models/*/meta.json`.
+
+### Plan B — model JSON cho Rust
+
+| Model | Kiểu | Grouped 80/20 | Random 80/20 |
+|---|---|---|---|
+| `hsv_logreg_rice` | HSV 521 + logistic | **99,93%** | 100% |
+| `hog_logreg_rice` | HOG 8.100 + logistic | **66,59%** | 94,10% |
+
+File: `rust_lab/models/*.json`; format: `rust_lab/MODEL_SPEC.md`. Parity top-1
+Rust vs Python: **200/200** cho cả hai model.
 
 **Giới hạn hiện tại:** model chỉ có 4 lớp bệnh, chưa có lớp `healthy`.
 Nhãn “Lá khỏe” trong form vẫn lưu được để thu thập dữ liệu, nhưng model sẽ
@@ -134,15 +171,15 @@ PY
 ## 7. Dừng / reset
 
 ```bash
-# Dừng, giữ dữ liệu
+# Plan B — Rust
+docker compose -p agriscan-rust -f rust_lab/docker-compose.rust.yml down
+docker compose -p agriscan-rust -f rust_lab/docker-compose.rust.yml down -v
+docker compose -p agriscan-rust -f rust_lab/docker-compose.rust.yml logs -f api
+
+# Plan A — PHP/Python
 docker compose -p agriscan-lab -f docker-compose.lab.yml down
-
-# Dừng + xoá volume DB (reset sạch)
 docker compose -p agriscan-lab -f docker-compose.lab.yml down -v
-
-# Xem log
 docker compose -p agriscan-lab -f docker-compose.lab.yml logs -f api
-docker compose -p agriscan-lab -f docker-compose.lab.yml logs -f lab-model
 ```
 
 ## 8. Vì sao chọn cách này là nhẹ nhất?
@@ -150,27 +187,43 @@ docker compose -p agriscan-lab -f docker-compose.lab.yml logs -f lab-model
 - Không cần Android SDK/emulator/APK.
 - Không cần Metro, không cần `react-native-web` (app RN dùng nhiều native module
   như image-picker, encrypted-storage, device-info — port web sẽ tốn công).
-- Lab Web là HTML/JS thuần, sửa xong chỉ cần refresh trình duyệt.
-- Model service chạy CPU, model HSV 3 MB, inference ~2–200 ms.
-- Toàn bộ stack chạy trong 3 container; máy chỉ cần Docker.
+- **Plan B** là một binary Rust duy nhất: API + inference + static UI; image
+  runtime ~**144 MB**, API RAM ~**5 MB**, chỉ 2 container (Rust + Postgres).
+- **Plan A** cũ dùng PHP/Apache + Python FastAPI: image ~**751 MB + 1.12 GB**,
+  3 container; chỉ giữ để đối chiếu.
+- Model inference CPU ~1–5 ms/ảnh; UI WASM ~672 KB.
 
 ## 9. Lỗi thường gặp
 
-**`upload_failed` / không ghi được uploads/lab**
+**Plan B: `/lab/` trả 503**
+- Chưa build UI: `cd rust_lab/web && trunk build --release`.
+- Rebuild image: `docker compose -p agriscan-rust -f rust_lab/docker-compose.rust.yml up -d --build`.
+
+**Plan B: upload lỗi quyền**
+- Compose chạy UID/GID 1000. Nếu UID khác:
+  ```bash
+  LAB_UID=$(id -u) LAB_GID=$(id -g) \
+    docker compose -p agriscan-rust -f rust_lab/docker-compose.rust.yml up -d --build
+  ```
+
+**Plan B: port bị chiếm**
+- `8890` (Rust API), `15434` (Postgres).
+- Đổi trong `rust_lab/docker-compose.rust.yml`.
+
+**Plan A: `upload_failed` / không ghi được uploads/lab**
 ```bash
 chmod -R 777 db/api/uploads
 docker compose -p agriscan-lab -f docker-compose.lab.yml restart api
 ```
 Entrypoint của API cũng tự chmod thư mục uploads khi container khởi động.
 
-**`model service lỗi` / `/models` rỗng**
+**Plan A: `model service lỗi` / `/models` rỗng**
 - Kiểm tra `research/outputs/models/*/model.joblib` và `meta.json` có tồn tại.
 - `docker compose ... restart lab-model`.
 - `curl http://localhost:18000/health`.
 
-**Port bị chiếm**
+**Port Plan A**
 - `8887` (API), `18000` (model), `15433` (Postgres).
-- Đổi trong `docker-compose.lab.yml` nếu cần.
 
 **Postgres lỗi schema**
 - Xem log `docker compose ... logs postgres`.
@@ -178,9 +231,10 @@ Entrypoint của API cũng tự chmod thư mục uploads khi container khởi đ
 
 ## 10. Việc còn lại cho đề tài
 
-- [ ] Manifest + split theo `orchard_id`/nhóm chụp (`research/scripts/`).
+- [x] Manifest + split theo `orchard_id`/nhóm chụp (`research/scripts/`).
+- [x] Rust Plan B: API + WASM UI + model JSON + parity 200/200.
 - [ ] CNN MobileNetV3 linear probe/fine-tune.
 - [ ] Background-only/foreground-only, Grad-CAM, bootstrap/McNemar.
 - [ ] Báo cáo và slide.
 
-Kế hoạch đầy đủ: `tasks/lab-plan.md`.
+Kế hoạch đầy đủ: `tasks/lab-plan.md` và `tasks/rust-plan-b.md`.

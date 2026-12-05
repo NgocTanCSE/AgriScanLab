@@ -24,7 +24,24 @@ npm run validate     # 19/19 modules, 14/14 render tests
 
 ## AgriScan Lab (đề tài 15 — không cần Android)
 
-Bản lab nằm trong cùng repo nhưng chạy độc lập bằng Docker, không đụng app gốc:
+Bản lab nằm trong cùng repo nhưng chạy độc lập bằng Docker, không đụng app gốc.
+
+### Plan B — Rust full-stack (khuyến nghị, nhẹ nhất)
+
+```bash
+cd rust_lab/web && trunk build --release && cd ../..
+docker compose -p agriscan-rust -f rust_lab/docker-compose.rust.yml up --build -d
+# mở http://localhost:8890/lab/
+./scripts/rust-smoke.sh
+```
+
+- API + UI + inference: `http://localhost:8890`
+- PostgreSQL Rust lab: `localhost:15434` (db `agriscan_lab`)
+- Image runtime: **144 MB**; API RAM ~5 MB.
+- Model JSON: `rust_lab/models/hsv_logreg_rice.json`, `hog_logreg_rice.json`
+- Hợp đồng: `rust_lab/API_SPEC.md`, `rust_lab/MODEL_SPEC.md`
+
+### Plan A — PHP/Python (bản cũ, để đối chiếu)
 
 ```bash
 chmod -R 777 db/api/uploads
@@ -34,10 +51,10 @@ docker compose -p agriscan-lab -f docker-compose.lab.yml up --build -d
 
 - API lab: `http://localhost:8887`
 - Model service: `http://localhost:18000`
-- PostgreSQL lab: `localhost:15433` (db `agriscan_lab`)
-- Hướng dẫn đầy đủ: `docs/lab/README.md`
-- Kế hoạch: `tasks/lab-plan.md`
-- Research pipeline: `research/README.md`
+- PostgreSQL lab: `localhost:15433`
+
+Hướng dẫn đầy đủ: `docs/lab/README.md`. Kế hoạch: `tasks/lab-plan.md` và
+`tasks/rust-plan-b.md`. Research pipeline: `research/README.md`.
 
 ## Build Android
 

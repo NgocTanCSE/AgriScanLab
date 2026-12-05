@@ -1,0 +1,5 @@
+[build]
+target = "index.html"
+dist = "dist"
+# Backend mounts web/dist at /lab/ (see rust_lab/API_SPEC.md).
+public_url = "/lab/"
