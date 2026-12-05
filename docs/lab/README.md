@@ -66,8 +66,13 @@ Không dùng chung container/volume/DB với app gốc. Compose project là
 | `hsv_svm_rice` | HSV 8×8×8 + color moments + RBF SVM | ~99,9% | 100% | Baseline Ch3; rất dễ bị confound màu/nền |
 | `hog_svm_rice` | HOG 128×128 + SGD logistic | ~64,9% | ~93,3% | Baseline Ch4/Ch5; grouped giảm mạnh |
 
-Hai model được train từ bộ `Rice Leaf Disease Images` (5.932 ảnh, 4 lớp,
+Hai model được train từ bộ `Rice Leaf Disease Images` (5.932 ảnh, 4 lớp bệnh,
 29 nhóm chụp gốc). Metrics lưu trong `research/outputs/models/*/meta.json`.
+
+**Giới hạn hiện tại:** model chỉ có 4 lớp bệnh, chưa có lớp `healthy`.
+Nhãn “Lá khỏe” trong form vẫn lưu được để thu thập dữ liệu, nhưng model sẽ
+dự đoán một trong 4 bệnh. Cần bổ sung dữ liệu khỏe (Paddy Doctor `Normal`
+hoặc ảnh vườn thật) rồi train lại 5 lớp.
 
 ## 5. Train lại model
 
