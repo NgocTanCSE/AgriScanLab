@@ -160,6 +160,8 @@ function populateModelSelect() {
   sel.innerHTML = state.models.map((m) => (
     `<option value="${esc(m.name)}">${esc(m.name)} · v${esc(m.version || '?')}</option>`
   )).join('');
+  const preferred = state.models.find((m) => m.name === 'hsv_svm_rice') || state.models[0];
+  if (preferred) sel.value = preferred.name;
 }
 
 function renderModels() {
