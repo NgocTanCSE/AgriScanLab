@@ -19,7 +19,13 @@
     "db:psql": "docker exec -it agriscan-postgres psql -U postgres -d agriscan",
     "ai:dev": "cd workers/ai-worker && npm run dev",
     "ai:deploy": "cd workers/ai-worker && npm run deploy:prod",
-    "ai:health": "curl -s $AI_ENDPOINT/health 2>/dev/null || echo 'Worker not deployed yet'"
+    "ai:health": "curl -s $AI_ENDPOINT/health 2>/dev/null || echo 'Worker not deployed yet'",
+    "lab:up": "docker compose -p agriscan-lab -f docker-compose.lab.yml up --build -d",
+    "lab:down": "docker compose -p agriscan-lab -f docker-compose.lab.yml down",
+    "lab:logs": "docker compose -p agriscan-lab -f docker-compose.lab.yml logs -f",
+    "lab:ps": "docker compose -p agriscan-lab -f docker-compose.lab.yml ps",
+    "lab:health": "curl -s http://localhost:8887/lab/health | python3 -m json.tool",
+    "lab:model:health": "curl -s http://localhost:18000/health | python3 -m json.tool"
   },
   "dependencies": {
     "react": "19.2.3",

@@ -27,6 +27,14 @@ __pycache__/
 db/AI/.venv/
 db/AI/__pycache__/
 
+# Lab datasets / checkpoints / generated outputs (mounted at runtime)
+.research_data/
+research/.venv/
+research/data/raw/
+research/data/interim/
+research/data/processed/
+research/outputs/
+
 # Database
 db/*.sqlite
 *.db

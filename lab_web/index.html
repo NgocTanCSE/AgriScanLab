@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AgriScan Lab — Phiên bản thực nghiệm</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">AL</div>
+      <div>
+        <h1>AgriScan Lab</h1>
+        <p>Phiên bản thực nghiệm · đề tài 15 · kiểm chứng chéo vườn</p>
+      </div>
+    </div>
+    <div class="health" id="health-pill"><span class="dot"></span><span>Đang kiểm tra…</span></div>
+  </header>
+
+  <nav class="tabs" aria-label="Lab sections">
+    <button class="tab active" data-tab="overview">Tổng quan</button>
+    <button class="tab" data-tab="capture">Thu thập</button>
+    <button class="tab" data-tab="predict">Dự đoán</button>
+    <button class="tab" data-tab="compare">So sánh</button>
+    <button class="tab" data-tab="dataset">Dữ liệu</button>
+    <button class="tab" data-tab="models">Mô hình</button>
+  </nav>
+
+  <main>
+    <div class="banner hidden" id="banner"></div>
+
+    <!-- ── Tổng quan ─────────────────────────────────────────────── -->
+    <section class="panel active" id="tab-overview">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Bảng điều khiển</p>
+          <h2>Trạng thái thực nghiệm</h2>
+        </div>
+        <button class="btn ghost" id="refresh-overview">Làm mới</button>
+      </div>
+
+      <div class="cards">
+        <article class="card stat">
+          <p class="stat-label">Ảnh đã thu thập</p>
+          <p class="stat-value" id="stat-captures">—</p>
+          <p class="stat-hint">lab_captures</p>
+        </article>
+        <article class="card stat">
+          <p class="stat-label">Số vườn / nhóm chụp</p>
+          <p class="stat-value" id="stat-orchards">—</p>
+          <p class="stat-hint">orchard_id</p>
+        </article>
+        <article class="card stat">
+          <p class="stat-label">Model sẵn sàng</p>
+          <p class="stat-value" id="stat-models">—</p>
+          <p class="stat-hint">model service</p>
+        </article>
+        <article class="card stat">
+          <p class="stat-label">Trạng thái model</p>
+          <p class="stat-value small" id="stat-model-status">—</p>
+          <p class="stat-hint">/health</p>
+        </article>
+      </div>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-head">
+            <h3>Quy trình gợi ý</h3>
+            <span class="pill">5 bước</span>
+          </div>
+          <ol class="steps">
+            <li><b>Thu thập</b> ảnh lá kèm mã vườn, mã cây, mã lá, nhãn chuyên gia.</li>
+            <li><b>Dự đoán</b> bằng model đã train; lưu top-k và confidence.</li>
+            <li><b>So sánh</b> nhiều model trên cùng ảnh.</li>
+            <li><b>Xuất CSV</b> để tính accuracy trong vườn / ngoài vườn.</li>
+            <li><b>Phân tích</b> background-only, Grad-CAM, domain gap trong `research/`.</li>
+          </ol>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h3>Phân bố nhãn</h3>
+            <span class="pill" id="stats-agreement">—</span>
+          </div>
+          <div class="bars" id="label-bars"><p class="muted">Chưa có dữ liệu.</p></div>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card-head">
+          <h3>Ảnh mới nhất</h3>
+          <button class="btn ghost" id="refresh-recent">Làm mới</button>
+        </div>
+        <div class="recent" id="recent-captures"><p class="muted">Chưa có ảnh.</p></div>
+      </article>
+    </section>
+
+    <!-- ── Thu thập ──────────────────────────────────────────────── -->
+    <section class="panel" id="tab-capture">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Bước 1</p>
+          <h2>Thu thập mẫu lá</h2>
+        </div>
+        <p class="muted">Ảnh + metadata vườn là đơn vị chia train/test.</p>
+      </div>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="dropzone" id="capture-drop">
+            <input type="file" id="capture-file" accept="image/*" hidden />
+            <img id="capture-preview" class="preview hidden" alt="Ảnh lá" />
+            <div id="capture-placeholder" class="dropzone-inner">
+              <div class="drop-icon">＋</div>
+              <p><b>Chọn hoặc kéo ảnh lá</b></p>
+              <p class="muted">JPG/PNG, tối đa 10 MB</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <form id="capture-form" class="form">
+            <div class="row">
+              <label>Mã vườn <span class="req">*</span>
+                <input name="orchard_id" required placeholder="VD: DongNai-A" />
+              </label>
+              <label>Mã cây
+                <input name="plant_id" placeholder="VD: P-012" />
+              </label>
+            </div>
+            <div class="row">
+              <label>Mã lá
+                <input name="leaf_id" placeholder="VD: L-03" />
+              </label>
+              <label>Nhãn chuyên gia <span class="req">*</span>
+                <select name="label" required>
+                  <option value="blast">Bệnh đạo ôn</option>
+                  <option value="brown_spot">Bệnh đốm nâu</option>
+                  <option value="bacterial_blight">Bệnh bạc lá</option>
+                  <option value="tungro">Bệnh vàng lùn</option>
+                  <option value="healthy">Lá khỏe</option>
+                  <option value="uncertain">Không chắc chắn</option>
+                </select>
+              </label>
+            </div>
+            <div class="row">
+              <label>Mức độ
+                <select name="severity">
+                  <option value="warning">warning</option>
+                  <option value="danger">danger</option>
+                  <option value="healthy">healthy</option>
+                  <option value="unknown">unknown</option>
+                </select>
+              </label>
+              <label>Người gán nhãn
+                <input name="annotator" placeholder="VD: expert-01" />
+              </label>
+            </div>
+            <div class="row">
+              <label>Vĩ độ (tuỳ chọn)
+                <input name="gps_lat" type="number" step="0.000001" placeholder="10.95" />
+              </label>
+              <label>Kinh độ (tuỳ chọn)
+                <input name="gps_lon" type="number" step="0.000001" placeholder="106.82" />
+              </label>
+            </div>
+            <label>Ghi chú
+              <textarea name="notes" rows="2" placeholder="Điều kiện ánh sáng, khoảng cách chụp, triệu chứng…"></textarea>
+            </label>
+            <div class="actions">
+              <button class="btn primary" type="submit">Lưu mẫu</button>
+              <span class="status" id="capture-status"></span>
+            </div>
+          </form>
+        </article>
+      </div>
+    </section>
+
+    <!-- ── Dự đoán ───────────────────────────────────────────────── -->
+    <section class="panel" id="tab-predict">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Bước 2</p>
+          <h2>Dự đoán &amp; lưu kết quả</h2>
+        </div>
+        <p class="muted">Một lần chạy = lưu mẫu + dự đoán + top-k.</p>
+      </div>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="dropzone" id="predict-drop">
+            <input type="file" id="predict-file" accept="image/*" hidden />
+            <img id="predict-preview" class="preview hidden" alt="Ảnh dự đoán" />
+            <div id="predict-placeholder" class="dropzone-inner">
+              <div class="drop-icon">＋</div>
+              <p><b>Chọn ảnh cần dự đoán</b></p>
+              <p class="muted">Có thể dùng ảnh vừa thu thập</p>
+            </div>
+          </div>
+
+          <div class="result hidden" id="predict-result">
+            <div class="result-top">
+              <div>
+                <p class="eyebrow">Chẩn đoán</p>
+                <h3 id="predict-label">—</h3>
+                <p class="muted" id="predict-meta">—</p>
+              </div>
+              <div class="confidence" id="predict-confidence">—</div>
+            </div>
+            <div class="topk" id="predict-topk"></div>
+            <p class="recommendation" id="predict-recommendation"></p>
+            <p class="verdict" id="predict-verdict"></p>
+          </div>
+        </article>
+
+        <article class="card">
+          <form id="predict-form" class="form">
+            <label>Model
+              <select name="model" id="predict-model"></select>
+            </label>
+            <div class="row">
+              <label>Mã vườn <span class="req">*</span>
+                <input name="orchard_id" required placeholder="VD: DongNai-A" />
+              </label>
+              <label>Mã cây
+                <input name="plant_id" placeholder="VD: P-012" />
+              </label>
+            </div>
+            <div class="row">
+              <label>Mã lá
+                <input name="leaf_id" placeholder="VD: L-03" />
+              </label>
+              <label>Nhãn chuyên gia
+                <select name="label">
+                  <option value="">— không lưu nhãn —</option>
+                  <option value="blast">Bệnh đạo ôn</option>
+                  <option value="brown_spot">Bệnh đốm nâu</option>
+                  <option value="bacterial_blight">Bệnh bạc lá</option>
+                  <option value="tungro">Bệnh vàng lùn</option>
+                  <option value="healthy">Lá khỏe</option>
+                  <option value="uncertain">Không chắc chắn</option>
+                </select>
+              </label>
+            </div>
+            <label>Ghi chú
+              <textarea name="notes" rows="2" placeholder="Tuỳ chọn"></textarea>
+            </label>
+            <div class="actions">
+              <button class="btn primary" type="submit">Dự đoán &amp; lưu</button>
+              <span class="status" id="predict-status"></span>
+            </div>
+          </form>
+        </article>
+      </div>
+    </section>
+
+    <!-- ── So sánh ───────────────────────────────────────────────── -->
+    <section class="panel" id="tab-compare">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Bước 3</p>
+          <h2>So sánh model trên cùng ảnh</h2>
+        </div>
+        <p class="muted">Cùng một ảnh, chạy tất cả model đang có.</p>
+      </div>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="dropzone" id="compare-drop">
+            <input type="file" id="compare-file" accept="image/*" hidden />
+            <img id="compare-preview" class="preview hidden" alt="Ảnh so sánh" />
+            <div id="compare-placeholder" class="dropzone-inner">
+              <div class="drop-icon">＋</div>
+              <p><b>Chọn ảnh để so sánh</b></p>
+              <p class="muted">Không lưu vào dataset</p>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn primary" id="compare-run">Chạy so sánh</button>
+            <span class="status" id="compare-status"></span>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head"><h3>Kết quả</h3></div>
+          <div id="compare-results"><p class="muted">Chưa chạy.</p></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ── Dữ liệu ───────────────────────────────────────────────── -->
+    <section class="panel" id="tab-dataset">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Bước 4</p>
+          <h2>Dữ liệu đã thu thập</h2>
+        </div>
+        <div class="actions">
+          <a class="btn ghost" href="/lab/export.csv">Xuất CSV</a>
+          <button class="btn ghost" id="refresh-dataset">Làm mới</button>
+        </div>
+      </div>
+
+      <article class="card">
+        <div class="filters">
+          <label>Vườn
+            <select id="filter-orchard"><option value="">Tất cả</option></select>
+          </label>
+          <label>Nhãn
+            <select id="filter-label">
+              <option value="">Tất cả</option>
+              <option value="blast">Bệnh đạo ôn</option>
+              <option value="brown_spot">Bệnh đốm nâu</option>
+              <option value="bacterial_blight">Bệnh bạc lá</option>
+              <option value="tungro">Bệnh vàng lùn</option>
+              <option value="healthy">Lá khỏe</option>
+              <option value="uncertain">Không chắc chắn</option>
+            </select>
+          </label>
+          <button class="btn ghost" id="apply-filters">Lọc</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ảnh</th><th>Mã</th><th>Vườn</th><th>Cây/Lá</th>
+                <th>Nhãn</th><th>Dự đoán</th><th>Conf.</th><th>Model</th>
+                <th>Thời gian</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="dataset-body">
+              <tr><td colspan="10" class="muted">Chưa có dữ liệu.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- ── Mô hình ────────────────────────────────────────────────── -->
+    <section class="panel" id="tab-models">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Model registry</p>
+          <h2>Mô hình đang phục vụ</h2>
+        </div>
+        <button class="btn ghost" id="refresh-models">Làm mới</button>
+      </div>
+      <div class="cards" id="model-cards"><p class="muted">Chưa tải.</p></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>AgriScan Lab · dữ liệu cục bộ · không thay thế chẩn đoán chuyên gia</span>
+    <a href="/health" target="_blank" rel="noreferrer">API health</a>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

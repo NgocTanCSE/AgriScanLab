@@ -22,6 +22,23 @@ npm run web:serve    # serve trên http://localhost:8081
 npm run validate     # 19/19 modules, 14/14 render tests
 ```
 
+## AgriScan Lab (đề tài 15 — không cần Android)
+
+Bản lab nằm trong cùng repo nhưng chạy độc lập bằng Docker, không đụng app gốc:
+
+```bash
+chmod -R 777 db/api/uploads
+docker compose -p agriscan-lab -f docker-compose.lab.yml up --build -d
+# mở http://localhost:8887/lab/
+```
+
+- API lab: `http://localhost:8887`
+- Model service: `http://localhost:18000`
+- PostgreSQL lab: `localhost:15433` (db `agriscan_lab`)
+- Hướng dẫn đầy đủ: `docs/lab/README.md`
+- Kế hoạch: `tasks/lab-plan.md`
+- Research pipeline: `research/README.md`
+
 ## Build Android
 
 ```bash

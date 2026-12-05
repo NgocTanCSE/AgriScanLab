@@ -54,6 +54,13 @@ research/**/*.pt
 research/**/*.pth
 research/**/*.ckpt
 
+# Python caches
+__pycache__/
+*.pyc
+
+# Runtime lab uploads (do not commit user photos)
+db/api/uploads/lab/
+
 # Cloudflare Workers
 workers/ai-worker/node_modules/
 workers/ai-worker/.wrangler/

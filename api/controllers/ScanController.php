@@ -6,6 +6,7 @@
 
 require_once __DIR__ . '/../services/database.php';
 require_once __DIR__ . '/../services/ai.php';
+require_once __DIR__ . '/../services/lab_ai.php';
 require_once __DIR__ . '/../middleware/rate_limit.php';
 
 class ScanController {
@@ -171,7 +172,16 @@ class ScanController {
                   || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') ? 'https' : 'http';
         $imageUri = "$proto://$host/uploads/$filename";
 
-        $diag = aiDiagnose('data:image/jpeg;base64,' . $rawBase64, $cropHint);
+        // LAB_MODE=1 → local trained model (topic 15).  If the lab service is
+        // unavailable, fall back to the original Cloudflare LLM so the product
+        // demo still works.  LAB_MODE=0 keeps the original behaviour exactly.
+        $labMode = strtolower(getenv('LAB_MODE') ?: '') === '1';
+        $diag = $labMode
+            ? labPredict('data:image/jpeg;base64,' . $rawBase64, $cropHint)
+            : aiDiagnose('data:image/jpeg;base64,' . $rawBase64, $cropHint);
+        if (!$diag['ok'] && $labMode) {
+            $diag = aiDiagnose('data:image/jpeg;base64,' . $rawBase64, $cropHint);
+        }
         if (!$diag['ok']) {
             sendJson([
                 'error'   => 'Dịch vụ AI không phản hồi',
@@ -207,8 +217,10 @@ class ScanController {
         $pStmt = $pdo->prepare("INSERT INTO scan_pipeline_steps
             (scan_id, id, icon, title, descr, step_status, is_active, icon_bg, icon_color, sort_order)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-        $modelName = (strcasecmp($finalCrop, 'rice') === 0)
-            ? 'Phân tích Cloudflare LLaMA Vision (Lúa)' : 'Phân tích Cloudflare LLaMA Vision';
+        $modelName = !empty($pred['model_name'])
+            ? ('Phân tích ' . $pred['model_name'] . (!empty($pred['model_version']) ? ' · v' . $pred['model_version'] : ''))
+            : ((strcasecmp($finalCrop, 'rice') === 0)
+                ? 'Phân tích Cloudflare LLaMA Vision (Lúa)' : 'Phân tích Cloudflare LLaMA Vision');
         $pStmt->execute([$id, 'p1', 'camera',     'Chụp ảnh lá', 'Đã chụp ảnh', 'Hoàn tất', 1, '#DBEAFE', '#2563EB', 1]);
         $pStmt->execute([$id, 'p2', 'biotech',    $modelName, 'Nhận diện: ' . $finalDisease, 'Hoàn tất', 1, '#FEF3C7', '#D97706', 2]);
         $pStmt->execute([$id, 'p3', 'agronheart', 'Giải pháp điều trị', 'Độ tin cậy: ' . confStr($confidence) . '%', 'Hoàn tất', 1, '#DCFCE7', '#16A34A', 3]);
@@ -239,6 +251,9 @@ class ScanController {
             'pipeline'       => array_map('mapPipeline', $steps->fetchAll()),
             'detections'     => array_map('mapDetection', $dets->fetchAll()),
             'topk'           => $pred['topk'],
+            'model'          => $pred['model_name'] ?? null,
+            'model_version'  => $pred['model_version'] ?? null,
+            'latency_ms'     => $pred['latency_ms'] ?? null,
         ]);
     }
 

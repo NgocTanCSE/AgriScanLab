@@ -11,12 +11,15 @@ Repo gốc `DetectPLanet` **không bị sửa**. Mọi thay đổi nằm trong r
 
 - [x] Tách repo, tạo nhánh lab.
 - [x] Kế hoạch chi tiết: `tasks/lab-plan.md`.
-- [ ] P1 — manifest + splits.
-- [ ] P2 — baseline HSV/HOG + SVM.
+- [x] `lab_ml/` — feature HSV/HOG dùng chung.
+- [x] `train_classical.py` — HSV+SVM, HOG+SVM; lưu model + meta + metrics.
+- [x] `model_service/` — FastAPI `/health`, `/models`, `/predict`.
+- [x] `lab_web/` — Lab Web Console (thu thập, dự đoán, so sánh, dữ liệu, model).
+- [x] Backend `/lab/*` + bảng `lab_captures`, `lab_predictions`.
+- [x] Docker Compose lab chạy được, không đụng app gốc.
+- [x] `build_manifest.py` + `make_splits.py` — manifest, random/grouped/GroupKFold.
 - [ ] P3 — MobileNetV3 linear probe / fine-tune.
-- [ ] P4 — background-only, Grad-CAM, thống kê.
-- [ ] P5 — model service.
-- [ ] P6 — Lab app.
+- [ ] P4 — background-only, Grad-CAM, bootstrap/McNemar.
 - [ ] P7 — báo cáo.
 
 ## Cấu trúc
@@ -46,25 +49,38 @@ research/
 - Nếu không có `orchard_id` thật, báo cáo phải gọi là **cross-field/cross-region**,
   không gọi cross-orchard.
 
-## Lệnh dự kiến
+## Lệnh đã chạy được
 
 ```bash
-cd research
-python3 -m venv .venv
-. .venv/bin/activate
-pip install -r requirements.txt
+cd /home/ngoctan/Downloads/AgriScanLab
 
-# Tải dữ liệu (cần ~/.kaggle/kaggle.json)
-python scripts/download_data.py --config configs/data.yaml
+# Baseline HSV + RBF SVM (nhẹ, chạy CPU ~20 s)
+python3 research/scripts/train_classical.py \
+  --data-dir ".research_data/benh_lua/Rice Leaf Disease Images" \
+  --model hsv_svm --seed 0
 
-# Manifest + split
-python scripts/build_manifest.py --config configs/data.yaml
-python scripts/make_splits.py --config configs/splits.yaml
+# Baseline HOG + SGD logistic (~4–5 phút trên CPU)
+python3 research/scripts/train_classical.py \
+  --data-dir ".research_data/benh_lua/Rice Leaf Disease Images" \
+  --model hog_svm --seed 0
 
-# Baseline
-python scripts/train_classical.py --config configs/models.yaml --model hsv_svm
-python scripts/train_classical.py --config configs/models.yaml --model hog_svm
+# Model service đọc volume research/outputs/models
+docker compose -p agriscan-lab -f docker-compose.lab.yml restart lab-model
 
+# Manifest + split (đã chạy được)
+python3 research/scripts/build_manifest.py \
+  --data-dir ".research_data/benh_lua/Rice Leaf Disease Images" \
+  --source rice_leaf --crop rice \
+  --out research/data/manifests/rice_leaf.csv
+
+python3 research/scripts/make_splits.py \
+  --manifest research/data/manifests/rice_leaf.csv \
+  --out-dir research/data/splits --group-key group_id
+```
+
+## Lệnh dự kiến (chưa viết)
+
+```bash
 # CNN (CPU: linear probe; GPU: fine-tune)
 python scripts/train_cnn.py --config configs/models.yaml --mode linear_probe
 python scripts/train_cnn.py --config configs/models.yaml --mode finetune
