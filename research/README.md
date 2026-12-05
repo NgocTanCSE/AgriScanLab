@@ -124,6 +124,8 @@ Output:
 
 Parity Rust vs Python: **200/200** top-1 cho cả hai model.
 
+Kết quả hold-out + external VN: [`../docs/lab/ACCURACY.md`](../docs/lab/ACCURACY.md).
+
 ## Liên kết
 
 - Kế hoạch đầy đủ: [`../tasks/lab-plan.md`](../tasks/lab-plan.md)

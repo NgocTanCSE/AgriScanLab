@@ -124,6 +124,7 @@ Port dev:
 - Inference CPU: **1–5 ms/ảnh**.
 - Parity: HSV/HOG top-1 **200/200**; HSV feature mean abs < 2e-6; HOG < 3e-7.
 - Caveat: JPEG decoder `image`/zune-jpeg khác OpenCV ở mức pixel, làm HSV confidence lệch nhỏ trên 5/200 ảnh (top-1 vẫn đúng). Muốn parity tuyệt đối cần libjpeg-turbo-compatible decoder.
+- Hold-out grouped: HSV 99,93%, HOG 66,59%. External VN 53 ảnh: HSV 41,51%, HOG 28,30%. Chi tiết: `docs/lab/ACCURACY.md`.
 
 ## 7. Rủi ro
 

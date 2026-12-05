@@ -248,6 +248,7 @@ Entrypoint của API cũng tự chmod thư mục uploads khi container khởi đ
 
 - [x] Manifest + split theo `orchard_id`/nhóm chụp (`research/scripts/`).
 - [x] Rust Plan B: API + WASM UI + model JSON + parity 200/200.
+- [x] Đánh giá hold-out + external VN: `docs/lab/ACCURACY.md` (HSV 99,93% grouped / 41,51% VN; HOG 66,59% / 28,30%).
 - [ ] CNN MobileNetV3 linear probe/fine-tune.
 - [ ] Background-only/foreground-only, Grad-CAM, bootstrap/McNemar.
 - [ ] Báo cáo và slide.
