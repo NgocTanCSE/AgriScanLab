@@ -253,4 +253,7 @@ Entrypoint của API cũng tự chmod thư mục uploads khi container khởi đ
 - [ ] Background-only/foreground-only, Grad-CAM, bootstrap/McNemar.
 - [ ] Báo cáo và slide.
 
+Bản Word trả lời công thức/đề tài: **`docs/lab/TieuLuan_DeTai15_AgriScanLab.docx`**.
+Sinh lại bằng: `python3 docs/lab/make_report_docx.py`.
+
 Kế hoạch đầy đủ: `tasks/lab-plan.md` và `tasks/rust-plan-b.md`.
