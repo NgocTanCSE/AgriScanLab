@@ -40,6 +40,19 @@ yarn-error.*
 # local env files
 .env*.local
 .env
+.env.lab
+
+# Lab research artifacts (datasets, checkpoints, generated outputs)
+.research_data/
+research/.venv/
+research/data/raw/
+research/data/interim/
+research/data/processed/
+research/outputs/
+research/**/*.onnx
+research/**/*.pt
+research/**/*.pth
+research/**/*.ckpt
 
 # Cloudflare Workers
 workers/ai-worker/node_modules/

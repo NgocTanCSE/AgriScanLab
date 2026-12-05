@@ -1,0 +1,146 @@
+# AgriScan Lab — cấu hình dữ liệu và thực nghiệm
+# Sao chép file này thành configs/local.yaml rồi sửa đường dẫn nếu cần.
+# Không commit ảnh; chỉ commit manifest/split nhỏ.
+
+project:
+  name: agriscan-lab
+  topic: "15 - cross-orchard leaf disease"
+  seed: 42
+
+crop:
+  # rice | durian
+  name: rice
+  classes:
+    - bacterial_blight
+    - blast
+    - brown_spot
+    - tungro
+    - healthy
+
+datasets:
+  # Nguồn chính: 5.932 ảnh đồng lúa, 4 bệnh, 29 nhóm chụp gốc.
+  # Tải từ Kaggle: hngpahn/benh-lua-mendeley
+  source_rice:
+    enabled: true
+    root: data/raw/rice_leaf_disease_images
+    source: kaggle:hngpahn/benh-lua-mendeley
+    license: "Mendeley / xem trang gốc"
+    label_from: folder
+    group_from: filename_prefix   # BLAST1_001.jpg -> BLAST1
+    class_map:
+      Bacterialblight: bacterial_blight
+      Blast: blast
+      Brownspot: brown_spot
+      Tungro: tungro
+
+  # OOD lớn: Paddy Doctor, 13 lớp; chỉ dùng 4 lớp map được.
+  # Tải từ Kaggle: imbikramsaha/paddy-doctor
+  ood_paddy_doctor:
+    enabled: true
+    root: data/raw/paddy_doctor
+    source: kaggle:imbikramsaha/paddy-doctor
+    license: "CC0 (Kaggle copy) / CC BY-SA 4.0 (paper)"
+    label_from: folder
+    group_from: filename_prefix
+    class_map:
+      Blast: blast
+      Brown spot: brown_spot
+      Bacterial leaf blight: bacterial_blight
+      Normal: healthy
+
+  # OOD nhỏ, định tính: 74 ảnh lúa Việt Nam (70 unique).
+  # Tải từ Kaggle: lamnguyen200477k1/ds1-dl1
+  ood_vietnam:
+    enabled: true
+    root: data/raw/vn_rice_field
+    source: kaggle:lamnguyen200477k1/ds1-dl1
+    license: "CC0 (Kaggle copy); ảnh gốc từ web"
+    label_from: folder
+    group_from: folder
+    class_map:
+      "01": brown_spot
+      "02": blast
+      "03": bacterial_blight
+      "04": healthy
+
+  # Tuỳ chọn: CropDG cho lab→field sạch (cà chua/ngô).
+  cropdg:
+    enabled: false
+    root: data/raw/cropdg
+    source: kaggle:saniyaverma914/cropdg-unified-multidomain
+    license: CC BY-NC-SA 4.0
+
+splits:
+  random:
+    test_size: 0.2
+    seed: 42
+    stratify: true
+  grouped:
+    test_size: 0.2
+    seed: 42
+    group_key: group_id
+  group_kfold:
+    n_splits: 5
+    group_key: group_id
+  leave_one_orchard_out:
+    enabled: false          # bật khi có orchard_id thật
+    group_key: orchard_id
+
+preprocess:
+  image_size: 224
+  color: RGB
+  normalize: imagenet
+
+features:
+  hsv:
+    bins: [8, 8, 8]
+    ranges: [[0, 180], [0, 256], [0, 256]]
+    color_moments: true
+  hog:
+    image_size: 128
+    cell_size: 8
+    block_size: 2
+    bins: 9
+  lbp:
+    enabled: false
+    points: 8
+    radius: 1
+
+models:
+  hsv_svm:
+    kernel: rbf
+    C: 10
+    gamma: scale
+  hog_svm:
+    kernel: linear
+    C: 1.0
+  cnn:
+    backbone: mobilenetv3_small_100
+    pretrained: true
+    input_size: 224
+    linear_probe_epochs: 20
+    finetune_epochs: 15
+    batch_size: 32
+    lr_head: 0.001
+    lr_finetune: 0.0001
+    weight_decay: 0.0001
+    early_stopping_patience: 3
+
+evaluation:
+  metrics:
+    - accuracy
+    - macro_f1
+    - balanced_accuracy
+    - per_class_f1
+    - ece
+  bootstrap:
+    n: 1000
+    ci: 0.95
+  mcnemar: true
+  gradcam:
+    n_images: 200
+
+paths:
+  manifests: data/manifests
+  splits: data/splits
+  outputs: outputs
