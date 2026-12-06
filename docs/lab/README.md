@@ -259,12 +259,20 @@ Entrypoint của API cũng tự chmod thư mục uploads khi container khởi đ
 
 Bản Word trả lời công thức/đề tài: **`docs/lab/TieuLuan_DeTai15_AgriScanLab.docx`**.
 
+Giải thích công thức (cùng 33 công thức, viết rời để trả lời khi bảo vệ):
+
+- `docs/lab/GIAI_THICH_CONG_THUC.md` — bản nguồn, sửa nội dung ở đây.
+- `docs/lab/GIAI_THICH_CONG_THUC.docx` — sinh từ file `.md` ở trên.
+- Phụ lục D trong báo cáo là bản rút gọn của cùng nội dung.
+
 Sinh lại (cần `latex2mathml` + `mathml2omml` để có equation object; nếu thiếu,
 script tự động fallback sang chữ thuần):
 
 ```bash
 python3 -m venv --system-site-packages /tmp/venv-report
 /tmp/venv-report/bin/pip install latex2mathml mathml2omml
+/tmp/venv-report/bin/python docs/lab/make_figures.py        # hình đen trắng
+/tmp/venv-report/bin/python docs/lab/make_formula_notes_docx.py
 /tmp/venv-report/bin/python docs/lab/make_report_docx.py
 # preview (tùy chọn): soffice --headless --convert-to pdf docs/lab/*.docx
 ```

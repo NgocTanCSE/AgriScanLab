@@ -14,15 +14,41 @@ the report can still be generated.
 """
 from __future__ import annotations
 
+import re
+
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls
 from docx.shared import Pt
 
 _CACHE: dict[str, str | None] = {}
 
+# Spacing commands are normalised to plain "\ " runs: mathml2omml turns
+# <mspace> into an empty run, which LibreOffice silently drops.
+_SPACING = [
+    (r"\qquad", r"\ \ \ \ "),
+    (r"\quad", r"\ \ \ "),
+    (r"\;", r"\ "),
+    (r"\,", r"\ "),
+]
+# Upright operator names.  \max becomes an italic run and looks like a variable.
+_OPERATORS = [
+    (r"\bmod", r"\ \text{mod}\ "),
+    (r"\max", r"\text{max}"),
+    (r"\min", r"\text{min}"),
+]
+
+
+def _normalise(latex: str) -> str:
+    for old, new in _SPACING:
+        latex = latex.replace(old, new)
+    for old, new in _OPERATORS:
+        latex = latex.replace(old, new)
+    return latex
+
 
 def latex_to_omml(latex: str) -> str | None:
     """Return an ``<m:oMathPara>`` XML string, or None if conversion fails."""
+    latex = _normalise(latex)
     if latex in _CACHE:
         return _CACHE[latex]
     try:
@@ -36,6 +62,26 @@ def latex_to_omml(latex: str) -> str | None:
         omml = mathml2omml.convert(mathml)
         if not (omml.startswith("<m:oMath") and omml.endswith("</m:oMath>")):
             raise ValueError("unexpected OMML payload")
+        # mathml2omml emits <m:rad> without radPr/deg, which Word needs in
+        # order to keep the radicand. Add the square-root form explicitly.
+        omml = omml.replace(
+            "<m:rad>",
+            '<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/>',
+        )
+        # \quad / \qquad arrive as <mspace>, which mathml2omml turns into an
+        # empty run.  LibreOffice drops empty runs, so put real spaces back
+        # (xml:space="preserve" keeps them in Word).
+        omml = omml.replace(
+            "<m:r><m:t></m:t></m:r>",
+            '<m:r><m:t xml:space="preserve">    </m:t></m:r>',
+        )
+        # \sum without an upper bound leaves an empty <m:sup>, which Word and
+        # LibreOffice draw as a placeholder box.  Hide it explicitly.
+        omml = re.sub(
+            r"(<m:naryPr>.*?)(</m:naryPr>)",
+            r'\1<m:supHide m:val="1"/>\2',
+            omml,
+        )
         inner = omml[len("<m:oMath>"):-len("</m:oMath>")]
         xml = (
             f'<m:oMathPara {nsdecls("m")}>'

@@ -21,9 +21,10 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 FIG = os.path.join(ROOT, "docs", "lab", "figures")
 OUT = os.path.join(ROOT, "docs", "lab", "TieuLuan_DeTai15_AgriScanLab.docx")
 
-GREEN = RGBColor(0x1F, 0x6B, 0x45)
-DARK = RGBColor(0x17, 0x21, 0x1A)
-MUTED = RGBColor(0x66, 0x73, 0x6A)
+GREEN = RGBColor(0x1F, 0x6B, 0x45)  # kept for the figure scripts only
+BLACK = RGBColor(0x00, 0x00, 0x00)
+DARK = BLACK
+MUTED = BLACK
 
 
 def set_cell_shading(cell, color: str):
@@ -58,7 +59,7 @@ def add_table(doc, headers, rows, widths=None, font_size=10):
         run.bold = True
         run.font.size = Pt(font_size)
         run.font.name = "Times New Roman"
-        set_cell_shading(cell, "D9EAD3")
+        run.font.color.rgb = BLACK
     for row in rows:
         cells = table.add_row().cells
         for i, value in enumerate(row):
@@ -68,11 +69,18 @@ def add_table(doc, headers, rows, widths=None, font_size=10):
             run = p.add_run(str(value))
             run.font.size = Pt(font_size)
             run.font.name = "Times New Roman"
+            run.font.color.rgb = BLACK
     if widths:
         for row in table.rows:
             for i, width in enumerate(widths):
                 row.cells[i].width = Cm(width)
-    doc.add_paragraph()
+    # Keep the last row glued to the spacer paragraph and to whatever follows
+    # (a caption), so a table caption never lands alone on the next page.
+    for cell in table.rows[-1].cells:
+        for paragraph in cell.paragraphs:
+            paragraph.paragraph_format.keep_with_next = True
+    spacer = doc.add_paragraph()
+    spacer.paragraph_format.keep_with_next = True
     return table
 
 
@@ -119,9 +127,21 @@ def add_bullets(doc, items):
 
 
 def add_numbered(doc, items):
-    for item in items:
-        p = doc.add_paragraph(item, style="List Number")
+    # Manual numbers: the built-in "List Number" style keeps counting across
+    # separate lists, so the second list in the document started at 7.
+    for index, item in enumerate(items, 1):
+        p = doc.add_paragraph()
         p.paragraph_format.space_after = Pt(2)
+        p.paragraph_format.left_indent = Cm(0.75)
+        p.paragraph_format.first_line_indent = Cm(-0.75)
+        run = p.add_run(f"{index}.  ")
+        run.font.size = Pt(12)
+        run.font.name = "Times New Roman"
+        run.font.color.rgb = BLACK
+        run = p.add_run(item)
+        run.font.size = Pt(12)
+        run.font.name = "Times New Roman"
+        run.font.color.rgb = BLACK
 
 
 def add_code(doc, lines):
@@ -129,15 +149,10 @@ def add_code(doc, lines):
         p = doc.add_paragraph()
         p.paragraph_format.space_after = Pt(0)
         p.paragraph_format.left_indent = Cm(0.5)
-        p_pr = p._p.get_or_add_pPr()
-        shd = OxmlElement("w:shd")
-        shd.set(qn("w:val"), "clear")
-        shd.set(qn("w:color"), "auto")
-        shd.set(qn("w:fill"), "F2F2F2")
-        p_pr.append(shd)
         run = p.add_run(line)
         run.font.name = "Consolas"
         run.font.size = Pt(9)
+        run.font.color.rgb = BLACK
 
 
 def add_toc(doc):
@@ -202,9 +217,17 @@ def setup_styles(doc):
         st.font.name = "Times New Roman"
         st.font.size = Pt(size)
         st.font.bold = True
-        st.font.color.rgb = GREEN
+        st.font.color.rgb = BLACK
         st.paragraph_format.space_before = Pt(12)
         st.paragraph_format.space_after = Pt(4)
+
+
+def enable_update_fields(doc):
+    """Ask Word to refresh the TOC field the first time the file is opened."""
+    settings = doc.settings.element
+    node = OxmlElement("w:updateFields")
+    node.set(qn("w:val"), "true")
+    settings.append(node)
 
 
 def main():
@@ -219,10 +242,11 @@ def main():
     setup_styles(doc)
     add_header_text(section, "AgriScan Lab · Đề tài 15 · Hệ thống thị giác máy tính")
     add_page_number_footer(section)
+    enable_update_fields(doc)
 
     doc.core_properties.title = "Nhận biết bệnh trên lá, kiểm chứng chéo giữa các vườn"
-    doc.core_properties.author = "Lê Ngọc Tân — 1923050301"
-    doc.core_properties.subject = "TH81118 — Hệ thống thị giác máy tính"
+    doc.core_properties.author = "Lê Ngọc Tân, 1923050301"
+    doc.core_properties.subject = "TH81118, Hệ thống thị giác máy tính"
 
     # ── Title page ──────────────────────────────────────────────────────
     for _ in range(3):
@@ -245,14 +269,14 @@ def main():
 
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r = p.add_run("HỆ THỐNG THỊ GIÁC MÁY TÍNH — TH81118")
+    r = p.add_run("HỆ THỐNG THỊ GIÁC MÁY TÍNH (TH81118)")
     r.bold = True; r.font.size = Pt(15); r.font.name = "Times New Roman"
 
     doc.add_paragraph()
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     r = p.add_run("ĐỀ TÀI 15")
-    r.bold = True; r.font.size = Pt(14); r.font.color.rgb = GREEN; r.font.name = "Times New Roman"
+    r.bold = True; r.font.size = Pt(14); r.font.color.rgb = BLACK; r.font.name = "Times New Roman"
 
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -296,33 +320,29 @@ def main():
     # ── Abstract ──────────────────────────────────────────────────────
     doc.add_heading("Tóm tắt", level=1)
     doc.add_paragraph(
-        "Đề tài đặt câu hỏi: khi một mô hình thị giác máy tính nhận diện bệnh trên lá đạt độ chính xác cao "
-        "trên tập kiểm thử, mô hình thực sự học đặc điểm bệnh hay chỉ học màu sắc, ánh sáng và bối cảnh nơi chụp? "
-        "Báo cáo xây dựng một pipeline thực nghiệm trên bộ ảnh lúa Rice Leaf Disease Images (5.932 ảnh, 4 lớp bệnh, "
-        "29 nhóm chụp gốc), dùng hai baseline cổ điển: lược đồ màu HSV (521 chiều) và HOG (8.100 chiều), phân loại bằng "
-        "logistic regression. Dữ liệu được chia theo hai cách: random 80/20 (dễ rò rỉ vì ảnh augment của cùng một ảnh gốc "
-        "nằm ở cả hai phía) và grouped 80/20 theo nhóm chụp gốc (nhóm test chưa thấy). Ngoài miền, mô hình được kiểm tra "
-        "trên 53 ảnh lúa Việt Nam (3 lớp bệnh)."
+        "Một mô hình nhận diện bệnh lá có thể đạt độ chính xác cao trên tập kiểm thử mà vẫn không học được gì về vết bệnh. "
+        "Báo cáo kiểm tra điều đó trên bộ ảnh lúa Rice Leaf Disease Images (5.932 ảnh, 4 lớp bệnh, 29 nhóm chụp gốc) với hai "
+        "baseline cổ điển: lược đồ màu HSV 521 chiều và HOG 8.100 chiều, phân loại bằng logistic regression. Dữ liệu được "
+        "chia hai cách. Random 80/20 dễ rò rỉ vì ảnh augment của cùng một ảnh gốc nằm ở cả hai phía. Grouped 80/20 giữ "
+        "trọn nhóm chụp về một phía, nên tập test gồm 1.338 ảnh từ 6 nhóm chưa thấy. Ngoài miền, mô hình được kiểm tra "
+        "trên 53 ảnh lúa Việt Nam thuộc 3 lớp bệnh."
     )
     doc.add_paragraph(
-        "Kết quả: HSV đạt 99,93% grouped và 100% random; HOG đạt 66,59% grouped và 94,10% random. Trên ảnh Việt Nam, "
-        "HSV đạt 41,51% và HOG 28,30% — thấp hơn hoặc gần mức ngẫu nhiên 33,3%. Khoảng cách lớn giữa trong miền và "
-        "ngoài miền cho thấy mô hình bị ảnh hưởng mạnh bởi điều kiện chụp; riêng HSV gần như học “chữ ký màu/nền” của "
-        "bộ dữ liệu. Vì vậy, kết quả trong miền cao chưa đủ để kết luận mô hình học bệnh."
+        "HSV đạt 99,93% grouped và 100% random. HOG đạt 66,59% grouped và 94,10% random. Trên ảnh Việt Nam, HSV còn "
+        "41,51% và HOG còn 28,30%, tức quanh hoặc dưới mức đoán bừa 33,3%."
     )
     doc.add_paragraph(
-        "Báo cáo bổ sung bốn thí nghiệm shortcut đo trực tiếp trên cùng split grouped: (1) chỉ dùng viền ngoài 15% khung "
-        "ảnh — tức bỏ trung tâm, nơi vết bệnh nằm — vẫn đạt 99,93%; (2) lưới màu thô 4×4, 96 chiều, không chi tiết vết "
-        "bệnh, vẫn đạt 78,92%; (3) 21/21 ảnh lá lúa khỏe mạnh ngoài miền bị mô hình gán vào một trong bốn lớp bệnh với "
-        "confidence xấp xỉ 100%; (4) ECE nội miền của HOG là 0,328 và ngoài miền của HSV/HOG là 0,581/0,709, nghĩa là "
-        "confidence không đáng tin. Cùng với chuỗi 94,10% → 66,59% (random → grouped) và 99,93% → 41,51% (trong → ngoài "
-        "miền), bằng chứng định lượng nghiêng về giả thuyết mô hình học màu/nền của nơi chụp thay vì học vết bệnh."
+        "Bốn thí nghiệm shortcut chạy trên cùng split grouped cho kết quả rõ hơn khoảng cách trong/ngoài miền. Chỉ giữ "
+        "viền ngoài 15% khung ảnh, bỏ hẳn phần trung tâm nơi vết bệnh nằm, mô hình vẫn đạt 99,93%. Thay ảnh bằng lưới màu "
+        "thô 4×4 chỉ 96 chiều, không còn chi tiết vết bệnh, vẫn đạt 78,92%, cao hơn HOG dùng toàn bộ đường biên. 21/21 ảnh "
+        "lá lúa khỏe mạnh ngoài miền bị gán vào một trong bốn lớp bệnh với confidence gần 100%. ECE ngoài miền là 0,581 "
+        "cho HSV và 0,709 cho HOG: mô hình tự tin gần như tuyệt đối trong khi chỉ đúng 28 đến 42%."
     )
     doc.add_paragraph(
-        "Báo cáo trình bày đầy đủ công thức của các bước: chuyển đổi HSV, lược đồ màu, các độ đo so sánh lược đồ, HOG, "
-        "logistic/softmax, SVM, chia nhóm và leave-one-orchard-out, các metric đánh giá, khoảng tin cậy Wilson, "
-        "định lý domain shift và Grad-CAM, kèm kết quả đo của từng thí nghiệm shortcut. Thí nghiệm che nền bằng mask lá, "
-        "background randomization và Grad-CAM trên CNN vẫn là bước tiếp theo."
+        "Các chương sau trình bày công thức của từng bước (HSV, lược đồ màu, ba độ đo so sánh lược đồ, HOG, "
+        "logistic/softmax, SVM, chia nhóm, leave-one-orchard-out, các metric, khoảng tin cậy Wilson, bất đẳng thức "
+        "domain shift, Grad-CAM) cùng số đo của từng thí nghiệm. Phần che nền bằng mask phân đoạn, background "
+        "randomization và Grad-CAM trên CNN chưa làm, được nêu ở mục 6.4."
     )
 
     # Three sentences box
@@ -341,59 +361,60 @@ def main():
     ]
     for i, (k, v) in enumerate(triples):
         c0, c1 = box.rows[i].cells
-        set_cell_shading(c0, "E4F1E8")
         c0.text = ""
         p = c0.paragraphs[0]
         r = p.add_run(k); r.bold = True; r.font.size = Pt(11); r.font.name = "Times New Roman"
+        r.font.color.rgb = BLACK
         c1.text = ""
         p = c1.paragraphs[0]
         r = p.add_run(v); r.font.size = Pt(11); r.font.name = "Times New Roman"
+        r.font.color.rgb = BLACK
     doc.add_paragraph()
 
     # ── 1. Introduction ──────────────────────────────────────────────
     doc.add_heading("1. Mở đầu", level=1)
-    doc.add_heading("1.1. Bối cảnh và động lực", level=2)
+    doc.add_heading("1.1. Bối cảnh", level=2)
     doc.add_paragraph(
         "Bệnh trên lá là một trong những nguyên nhân chính làm giảm năng suất lúa. Ứng dụng điện thoại có thể giúp nông dân "
-        "phát hiện sớm, nhưng phần lớn mô hình được huấn luyện trên ảnh chụp trong điều kiện có kiểm soát. Khi mang ra "
-        "vườn thật, ánh sáng, nền đất, giống cây, khoảng cách chụp và thiết bị thay đổi. Mô hình có thể vẫn đạt accuracy cao "
-        "trên tập test cùng miền nhưng giảm mạnh khi đổi vườn — hiện tượng domain shift."
+        "phát hiện sớm, nhưng phần lớn mô hình được huấn luyện trên ảnh chụp trong điều kiện có kiểm soát. Ra vườn thật, "
+        "ánh sáng, nền đất, giống cây, khoảng cách chụp và thiết bị đều đổi. Mô hình có thể vẫn đúng cao trên tập test "
+        "cùng miền và sai nhiều khi đổi vườn. Hiện tượng này gọi là domain shift."
     )
     doc.add_paragraph(
-        "Câu hỏi của đề tài không chỉ là “mô hình đúng bao nhiêu phần trăm” mà là “mô hình đang dựa vào tín hiệu nào”. "
-        "Nếu một mô hình chỉ cần nhìn màu nền hoặc vị trí chụp đã đoán đúng lớp, thì accuracy cao không chứng minh mô hình "
-        "học được đặc điểm bệnh. Đây là bài toán shortcut learning và spurious correlation trong thị giác máy tính."
+        "Câu hỏi của đề tài không dừng ở “mô hình đúng bao nhiêu phần trăm” mà hỏi “mô hình đang dựa vào tín hiệu nào”. "
+        "Nếu chỉ cần nhìn màu nền hoặc nhận ra chỗ chụp đã đoán đúng lớp, thì accuracy cao không chứng minh mô hình học "
+        "được vết bệnh. Trong thị giác máy tính, đây là bài toán shortcut learning và tương quan giả."
     )
 
     doc.add_heading("1.2. Câu hỏi nghiên cứu và giả thuyết", level=2)
     add_bullets(doc, [
-        "RQ1: Accuracy/macro-F1 giảm bao nhiêu khi chuyển từ nhóm chụp đã thấy sang nhóm chụp chưa thấy?",
-        "RQ2: Mô hình có thể đoán bệnh chỉ từ nền/màu sắc của nơi chụp không?",
-        "RQ3: Mô hình cổ điển (HSV, HOG) khác nhau thế nào về mức độ phụ thuộc màu sắc và bối cảnh?",
+        "RQ1: Accuracy và macro-F1 giảm bao nhiêu khi chuyển từ nhóm chụp đã thấy sang nhóm chụp chưa thấy?",
+        "RQ2: Mô hình có đoán được bệnh chỉ từ nền và màu sắc của nơi chụp không?",
+        "RQ3: HSV và HOG khác nhau thế nào về mức phụ thuộc màu sắc và bối cảnh?",
     ])
     doc.add_paragraph("Các giả thuyết:")
     add_bullets(doc, [
         "H1: Accuracy grouped thấp hơn random split vì random split bị rò rỉ ảnh gần trùng.",
         "H2: Accuracy ngoài miền thấp hơn đáng kể so với trong miền.",
-        "H3: HSV có khoảng cách trong/ngoài miền lớn hơn HOG vì HSV phụ thuộc màu/nền mạnh hơn.",
+        "H3: HSV có khoảng cách trong/ngoài miền lớn hơn HOG vì HSV phụ thuộc màu và nền mạnh hơn.",
     ])
 
     doc.add_heading("1.3. Đóng góp", level=2)
     add_numbered(doc, [
-        "Xây dựng pipeline thực nghiệm tái lập được cho bài toán bệnh lá: manifest, chia nhóm chụp, huấn luyện, đánh giá.",
-        "So sánh baseline toàn cục (HSV histogram) và cục bộ (HOG) trên cùng protocol, có cả random và grouped split.",
-        "Đo accuracy ngoài miền trên 53 ảnh lúa Việt Nam, cho thấy khoảng cách domain shift thực tế.",
-        "Bốn probe shortcut đo trực tiếp (viền 15%, crop giữa, lưới màu 4×4, xáo trộn pixel) cùng calibration ECE, "
-        "kiểm định McNemar và 21 ảnh khoẻ mạnh — chứng minh trực tiếp rằng biểu diễn màu đủ để dựng lại kết quả trong miền.",
-        "Cài đặt bản Rust full-stack (Axum + SQLx + Dioxus/WASM) để demo và thu thập dữ liệu, không phụ thuộc Android.",
-        "Trình bày đầy đủ công thức và tiêu chí đánh giá để trả lời câu hỏi “học bệnh hay học chỗ chụp”.",
+        "Pipeline thực nghiệm tái lập được: manifest, chia nhóm chụp, huấn luyện, đánh giá.",
+        "So sánh baseline toàn cục (lược đồ HSV) và cục bộ (HOG) trên cùng protocol, có cả random và grouped split.",
+        "Accuracy ngoài miền trên 53 ảnh lúa Việt Nam, đo khoảng cách domain shift thực tế.",
+        "Bốn probe shortcut (viền 15%, crop giữa, lưới màu 4×4, xáo trộn pixel), calibration ECE, kiểm định McNemar và "
+        "21 ảnh lá khỏe mạnh.",
+        "Bản Rust full-stack (Axum, SQLx, Dioxus/WASM) để demo và thu thập dữ liệu, chạy trên trình duyệt.",
+        "Công thức và tiêu chí đánh giá của từng bước, đủ để trả lời câu hỏi “học bệnh hay học chỗ chụp”.",
     ])
 
     doc.add_heading("1.4. Phạm vi và cách gọi “vườn”", level=2)
     doc.add_paragraph(
-        "Bộ dữ liệu công khai không kèm mã vườn. Vì vậy, báo cáo dùng “nhóm chụp gốc” (prefix trong tên file, ví dụ BLAST1, "
-        "BROWNSPOT3) làm đơn vị xấp xỉ cho vườn/phiên chụp. Cách gọi chính xác là cross-field/cross-region; chỉ gọi "
-        "cross-orchard khi có mã vườn thật do người thu thập gán. Đây là hạn chế được nêu rõ trong phần 7."
+        "Bộ dữ liệu công khai không kèm mã vườn. Báo cáo dùng “nhóm chụp gốc” (prefix trong tên file, ví dụ BLAST1, "
+        "BROWNSPOT3) làm đơn vị xấp xỉ cho vườn hoặc phiên chụp. Cách gọi chính xác là cross-field hoặc cross-region. "
+        "Chỉ nên gọi cross-orchard khi có mã vườn thật do người thu thập gán, và báo cáo chưa có dữ liệu đó (mục 7)."
     )
 
     # ── 2. Theory ────────────────────────────────────────────────────
@@ -405,58 +426,93 @@ def main():
 
     doc.add_heading("2.1. Ảnh màu và không gian HSV", level=2)
     doc.add_paragraph(
-        "Ảnh số là ma trận điểm ảnh. Với ảnh màu RGB, mỗi điểm ảnh có ba kênh [1], [2]. HSV tách thông tin màu (hue), độ bão hoà "
-        "(saturation) và độ sáng (value), giúp giảm ảnh hưởng của cường độ sáng so với RGB."
+        "Ảnh số là ma trận điểm ảnh, mỗi điểm ảnh màu có ba kênh. Bài giảng Chương 2 tách HSV khỏi RGB vì RGB trộn độ sáng "
+        "vào cả ba số: cùng một chiếc hộp đỏ, ra nắng và vào bóng râm cho ba giá trị RGB khác nhau, còn H và S gần như giữ "
+        "nguyên, chỉ V đổi. Với ảnh chụp ngoài vườn, đây là lý do nên dùng HSV."
     )
     add_formula(doc, r"V=\max(R,G,B),\quad \Delta=\max(R,G,B)-\min(R,G,B)",
-                "V là độ sáng; Δ là khoảng biến thiên màu.")
-    add_formula(doc, r"S=\frac{\Delta}{V}\ (V>0),\quad S=0\ (V=0)")
-    add_formula(doc, r"H=60^\circ\cdot\left(\frac{G-B}{\Delta}\bmod 6\right)\quad \text{khi } \max=R")
-    add_formula(doc, r"H=60^\circ\cdot\left(\frac{B-R}{\Delta}+2\right)\quad \text{khi } \max=G")
-    add_formula(doc, r"H=60^\circ\cdot\left(\frac{R-G}{\Delta}+4\right)\quad \text{khi } \max=B")
+                "V là độ sáng, Δ là khoảng biến thiên giữa kênh mạnh nhất và yếu nhất.")
+    add_formula(doc, r"S=\frac{\Delta}{V}\ (V>0),\quad S=0\ (V=0)",
+                "S = 0 là xám, S lớn là màu càng thuần.")
+    add_formula(doc, r"H=60^\circ\left(\frac{G-B}{\Delta}\bmod 6\right),\ \ \max=R")
+    add_formula(doc, r"H=60^\circ\left(\frac{B-R}{\Delta}+2\right),\ \ \max=G")
+    add_formula(doc, r"H=60^\circ\left(\frac{R-G}{\Delta}+4\right),\ \ \max=B")
     doc.add_paragraph(
-        "OpenCV biểu diễn H trong [0,180), S và V trong [0,255]. Vì H là góc, đỏ nằm ở cả hai đầu thang; khi làm histogram "
-        "cần gộp bin đầu/cuối hoặc dịch thang. Pixel xám (S thấp) không có hue ổn định và thường dồn vào bin 0 nếu không mask."
+        "Ba điểm cần nhớ khi dùng OpenCV, đúng như ba lưu ý ở slide Chương 3. Thứ nhất, OpenCV biểu diễn H trong [0,180) "
+        "chứ không phải [0,360). Thứ hai, H là một góc nên đỏ nằm ở cả hai đầu thang; muốn xử lý gọn thì gộp bin đầu với "
+        "bin cuối hoặc dịch thang cho đỏ vào giữa:"
+    )
+    add_formula(doc, r"H'=(H+90)\bmod 180", "Dịch thang để đỏ không còn bị cắt làm hai.")
+    doc.add_paragraph(
+        "Thứ ba, điểm ảnh xám và trắng không có hue xác định nên dồn hết vào bin 0 nếu không mask. Slide Chương 3 dùng "
+        "mask S ≥ 40 và V ≥ 40. Lược đồ màu chuẩn hoá để tổng bằng 1, nhờ vậy ảnh 100×100 và 500×500 của cùng vật cho "
+        "cùng một vectơ:"
     )
     add_formula(doc, r"H_b=\frac{1}{N}\sum_{i=1}^{N}\mathbf{1}[h_i\in b],\quad \sum_b H_b=1",
-                "Lược đồ màu đã chuẩn hoá: đếm tỉ lệ pixel rơi vào bin b; bỏ vị trí không gian.")
+                "H_b là tỉ lệ điểm ảnh rơi vào bin b; vị trí điểm ảnh bị bỏ hoàn toàn.")
     doc.add_paragraph(
-        "Hệ quả: histogram bất biến với dịch chuyển, xoay và thay đổi kích thước, nhưng cũng mất thông tin vị trí. Nếu nền "
-        "chiếm phần lớn ảnh, histogram mô tả nền nhiều hơn mô tả vết bệnh. Đây là lý do HSV dễ trở thành shortcut."
+        "Vì bỏ vị trí, histogram không đổi khi dịch, xoay, lật hay đổi kích thước ảnh. Slide Chương 3 minh hoạ bằng ba "
+        "bức ảnh sọc: ảnh thẳng đứng, ảnh xoay 35° và ảnh đã xáo trộn từng điểm ảnh cho intersection bằng 1,00 cả ba lần. "
+        "Chính tính chất này khiến HSV bất biến với bố cục, và cũng chính nó khiến HSV không thể nói vết bệnh nằm ở đâu. "
+        "Nếu nền chiếm phần lớn khung hình thì histogram mô tả nền nhiều hơn mô tả lá."
+    )
+    doc.add_paragraph(
+        "Chọn số bin cũng là một đánh đổi: 1 chiều 8 bin rẻ nhưng đỏ và hồng chập vào nhau; 8×8×8 cho 512 ô, nhiều ô rỗng "
+        "khi ảnh ít điểm ảnh. Quy tắc của bài giảng là chọn số bin nhỏ nhất còn tách được vật cần tách, và bắt đầu ở 16×16 "
+        "cho hue và saturation. Báo cáo dùng 8×8×8 cộng thêm 9 moment màu, tổng 521 chiều."
     )
 
     doc.add_heading("2.2. So sánh hai lược đồ", level=2)
-    doc.add_paragraph("Ba độ đo được dùng trong Chương 3:")
-    add_formula(doc, r"\text{Intersection: } S(H,K)=\sum_b \min(H_b,K_b)",
-                "Càng lớn càng giống; bằng 1 khi hai lược đồ trùng nhau.")
-    add_formula(doc, r"\text{Chi-square: } \chi^2(H,K)=\sum_b \frac{(H_b-K_b)^2}{H_b+K_b}",
-                "Càng nhỏ càng giống; nhạy với bin khác biệt mạnh.")
-    add_formula(doc, r"\text{Bhattacharyya: } d_B(H,K)=\sqrt{1-\sum_b\sqrt{H_b\cdot K_b}}",
-                "Càng nhỏ càng giống; là khoảng cách, không phải điểm số.")
     doc.add_paragraph(
-        "Cả ba độ đo chỉ so từng bin, không nhìn vị trí. Vì vậy chúng phù hợp để mô tả màu tổng thể nhưng không đủ để "
-        "phân biệt hai ảnh có cùng bảng màu nhưng bố cục bệnh khác nhau."
+        "Ba độ đo của Chương 3 so từng bin với nhau. Ví dụ tính tay lấy từ slide: mô hình H và ảnh truy vấn K, cả hai đã "
+        "chuẩn hoá tổng bằng 1."
+    )
+    add_table(doc,
+              ["Bin", "H (mô hình)", "K (truy vấn)", "min(H,K)", "(H−K)²/(H+K)", "√(H·K)"],
+              [
+                  ["1", "0,20", "0,30", "0,20", "0,020", "0,245"],
+                  ["2", "0,50", "0,40", "0,40", "0,011", "0,447"],
+                  ["3", "0,20", "0,10", "0,10", "0,033", "0,141"],
+                  ["4", "0,10", "0,20", "0,10", "0,033", "0,141"],
+                  ["Tổng", "1,00", "1,00", "0,80", "0,098", "0,975"],
+              ],
+              widths=[2.2, 3.0, 3.2, 2.8, 3.4, 2.6], font_size=10)
+    add_caption(doc, "Bảng 1. Ví dụ tính tay ba độ đo trên bốn bin (số liệu theo slide Chương 3).")
+    add_formula(doc, r"S(H,K)=\sum_b \min(H_b,K_b)=0{,}80",
+                "Intersection: bằng 1 khi hai lược đồ trùng nhau, càng lớn càng giống.")
+    add_formula(doc, r"\chi^2(H,K)=\sum_b \frac{(H_b-K_b)^2}{H_b+K_b}=0{,}098",
+                "Chi-square: bằng 0 khi trùng nhau, càng nhỏ càng giống.")
+    add_formula(doc, r"d_B(H,K)=\sqrt{\ 1-\sum_b\sqrt{H_bK_b}\ }=0{,}158",
+                "Bhattacharyya: là khoảng cách nên bằng 0 khi hai lược đồ trùng nhau.")
+    doc.add_paragraph(
+        "Cả ba độ đo chỉ nhìn từng bin và không biết điểm ảnh nằm ở đâu. Chúng đủ để nói hai ảnh có cùng bảng màu hay "
+        "không, không đủ để nói vết bệnh có hình dạng gì. Khi dùng OpenCV cần nhớ HISTCMP_CHISQR_ALT trả gấp đôi giá trị "
+        "tính theo công thức trên."
     )
 
     doc.add_heading("2.3. Đặc trưng cục bộ HOG", level=2)
     doc.add_paragraph(
-        "HOG (Histogram of Oriented Gradients) mô tả phân bố hướng gradient trong các ô. Với ảnh xám I, gradient theo hai trục:"
+        "HOG mô tả phân bố hướng gradient trong từng ô, theo Chương 4. Bài giảng dạy bản SIFT-like: một mảnh 16×16 chia "
+        "thành 4×4 ô, mỗi ô 8 hướng, cộng lại được 128 số. Với ảnh xám I, gradient theo hai trục lấy bằng Sobel ksize = 3:"
     )
     add_formula(doc, r"g_x=I(x+1,y)-I(x-1,y),\quad g_y=I(x,y+1)-I(x,y-1)")
-    add_formula(doc, r"m=\sqrt{g_x^2+g_y^2},\quad \theta=\mathrm{atan2}(g_y,g_x)\bmod \pi",
-                "Dùng gradient không dấu trong [0, π).")
-    add_formula(doc, r"h_c[b]=\sum_{p\in c} m_p\cdot\mathbf{1}[\theta_p\in b]",
-                "Mỗi ô 8×8 điểm ảnh có histogram 9 hướng, cộng có trọng số theo độ lớn gradient.")
-    add_formula(doc, r"v_{\text{block}}=\frac{v}{\sqrt{\|v\|^2+\varepsilon}},\quad \mathrm{clip}(v,0,0.2)",
-                "Chuẩn hoá block 2×2 ô để giảm ảnh hưởng tương phản cục bộ.")
+    add_formula(doc, r"m=\sqrt{g_x^2+g_y^2},\quad \theta=\text{atan2}(g_y,g_x)\bmod \pi",
+                "Hướng không dấu trong [0,π): cạnh tối sang sáng và sáng sang tối được coi là một hướng.")
+    add_formula(doc, r"h_c[b]=\sum_{p\in c} m_p\,\mathbf{1}[\theta_p\in b]",
+                "Mỗi ô có một histogram; phiếu cộng theo độ lớn gradient nên cạnh mạnh có tiếng nói hơn.")
+    add_formula(doc, r"v=\frac{v}{\sqrt{\|v\|^{2}+\varepsilon}},\quad v=\min(v,0{,}2),\quad "
+                    r"v=\frac{v}{\sqrt{\|v\|^{2}+\varepsilon}}",
+                "Chuẩn hoá khối 2×2 ô, cắt ngưỡng 0,2 rồi chuẩn hoá lại, đúng thứ tự ở Lab 6.")
     doc.add_paragraph(
-        "Cấu hình trong báo cáo: ảnh 128×128, ô 8×8, block 2×2, stride 1 ô, 9 hướng. Số chiều: 15×15 block × 4 ô × 9 bin "
-        "= 8.100. HOG bền hơn với thay đổi sáng cục bộ và mô tả hình dạng/kết cấu vết bệnh, nhưng vẫn có thể học kết cấu nền."
+        "Cấu hình trong báo cáo: ảnh 128×128, ô 8×8, block 2×2 ô, bước 1 ô, 9 hướng. Số chiều là 15×15 block × 4 ô × 9 bin "
+        "= 8.100. Phép chuẩn hoá khối làm vectơ không đổi khi cộng thêm một hằng số vào mọi điểm ảnh (đổi sáng) và chỉ "
+        "đổi theo hệ số khi nhân tương phản, vì hệ số đó bị chia hết. HOG vì thế bền hơn với ánh sáng cục bộ và mô tả được "
+        "hình dạng vết bệnh. Nó vẫn có thể học kết cấu nền nếu nền nằm trong cùng ô."
     )
 
     doc.add_heading("2.4. Phân loại: logistic regression và SVM", level=2)
     doc.add_paragraph(
-        "Với K lớp, logistic regression tính logit rồi softmax:"
+        "Với K lớp, logistic regression tính logit rồi softmax. Chương 5 dùng đúng dạng này cho bài toán phân loại:"
     )
     add_formula(doc, r"z=Wx+b,\quad p_k=\frac{\exp(z_k)}{\sum_j \exp(z_j)}")
     add_formula(doc, r"L=-\sum_k y_k\log p_k",
@@ -484,8 +540,8 @@ def main():
         "nhóm chụp về một phía:"
     )
     add_formula(doc, r"D=\{(x_i,y_i,g_i)\},\quad \text{Train}_g=\{i:g_i\ne g\},\quad \text{Test}_g=\{i:g_i=g\}")
-    add_formula(doc, r"\mathrm{Acc}_g=\frac{1}{|\text{Test}_g|}\sum_{i\in\text{Test}_g}\mathbf{1}[\hat{y}(x_i)=y_i]")
-    add_formula(doc, r"\mathrm{Acc}_{\text{LOGO}}=\frac{\sum_g |\text{Test}_g|\cdot \mathrm{Acc}_g}{N}",
+    add_formula(doc, r"\text{Acc}_g=\frac{1}{|\text{Test}_g|}\sum_{i\in\text{Test}_g}\mathbf{1}[\text{pred}(x_i)=y_i]")
+    add_formula(doc, r"\text{Acc}_{\text{LOGO}}=\frac{\sum_g |\text{Test}_g|\cdot \text{Acc}_g}{N}",
                 "Leave-one-orchard-out: mỗi vườn lần lượt làm test; báo cáo trung bình có trọng số.")
     doc.add_paragraph("Các metric phân loại:")
     add_formula(doc, r"P_k=\frac{TP_k}{TP_k+FP_k},\quad R_k=\frac{TP_k}{TP_k+FN_k}")
@@ -495,13 +551,13 @@ def main():
     doc.add_paragraph(
         "Confusion matrix C[i,j] đếm số mẫu lớp i bị dự đoán thành lớp j. Với test nhỏ, báo cáo thêm khoảng tin cậy Wilson [24]:"
     )
-    add_formula(doc, r"\mathrm{CI}_{\text{Wilson}}=\frac{p+\frac{z^2}{2n}\pm z\sqrt{\frac{p(1-p)}{n}+\frac{z^2}{4n^2}}}{1+\frac{z^2}{n}}",
+    add_formula(doc, r"\text{CI}_{\text{Wilson}}=\frac{p+\frac{z^2}{2n}\pm z\sqrt{\frac{p(1-p)}{n}+\frac{z^2}{4n^2}}}{1+\frac{z^2}{n}}",
                 "z = 1,96 cho 95%; p = accuracy; n = số mẫu test.")
     doc.add_paragraph("So sánh hai mô hình trên cùng test set bằng McNemar [23]:")
     add_formula(doc, r"\chi^2=\frac{(b-c)^2}{b+c}",
                 "b: model 1 đúng/model 2 sai; c: ngược lại. Dùng continuity correction khi mẫu nhỏ.")
     doc.add_paragraph("Calibration: ECE đo mức lệch giữa confidence và accuracy [21]:")
-    add_formula(doc, r"\mathrm{ECE}=\sum_{m=1}^{M}\frac{|B_m|}{N}\left|\mathrm{acc}(B_m)-\mathrm{conf}(B_m)\right|",
+    add_formula(doc, r"\text{ECE}=\sum_{m=1}^{M}\frac{|B_m|}{N}\left|\text{acc}(B_m)-\text{conf}(B_m)\right|",
                 "Chia confidence thành M bin; confidence cao nhưng accuracy thấp → ECE lớn.")
 
     doc.add_heading("2.6. Domain shift và shortcut learning", level=2)
@@ -512,14 +568,14 @@ def main():
                 "ε: lỗi; d_H: khoảng cách phân phối giữa hai miền; λ: lỗi của bộ phân loại lý tưởng trên cả hai miền.")
     doc.add_paragraph(
         "Shortcut learning là khi mô hình dùng đặc trưng tương quan với nhãn trong train nhưng không nhân quả, ví dụ màu nền, "
-        "ánh sáng, vị trí chụp [16], [17]. Domain shift được lý thuyết hoá bởi khoảng cách phân phối nguồn–đích [18]. Để kiểm tra, ta so sánh:"
+        "ánh sáng, vị trí chụp [16], [17]. Domain shift được lý thuyết hoá bằng khoảng cách phân phối giữa hai miền [18]. Để kiểm tra, ta so sánh:"
     )
     add_formula(doc, r"A_B=\frac{1}{|D_B|}\sum_p \mathbf{1}[f(x^B_p)=y],\quad A_F=\frac{1}{|D_F|}\sum_p \mathbf{1}[f(x^F_p)=y]",
                 "x^B: chỉ nền; x^F: chỉ lá. Nếu A_B ≫ 1/K, nền có tín hiệu dự đoán.")
     doc.add_paragraph(
         "Grad-CAM cho biết vùng ảnh đóng góp vào quyết định [8]. Với feature map A^k và lớp c:"
     )
-    add_formula(doc, r"\alpha_k^c=\frac{1}{Z}\sum_{i,j}\frac{\partial y^c}{\partial A_{i,j}^k},\quad L^c=\mathrm{ReLU}\left(\sum_k \alpha_k^c A^k\right)")
+    add_formula(doc, r"\alpha_k^c=\frac{1}{Z}\sum_{i,j}\frac{\partial y^c}{\partial A_{i,j}^k},\quad L^c=\text{ReLU}\left(\sum_k \alpha_k^c A^k\right)")
     add_formula(doc, r"r_{\text{in}}=\frac{\sum_{p\in M_{\text{leaf}}} L_p^c}{\sum_p L_p^c}",
                 "r_in thấp → mô hình nhìn ra ngoài lá; r_in cao → tập trung trong lá.")
 
@@ -527,10 +583,10 @@ def main():
     add_table(doc,
               ["Chương", "Nội dung dùng trong báo cáo"],
               [
-                  ["Chương 2 — Tạo ảnh", "Ánh sáng, màu, RGB/HSV, chuẩn hoá màu, ảnh hưởng của thiết bị chụp."],
-                  ["Chương 3 — Biểu diễn toàn cục", "Lược đồ màu, chuẩn hoá, intersection/chi-square/Bhattacharyya."],
-                  ["Chương 4 — Đặc trưng cục bộ", "Gradient, HOG, block normalization, bất biến với ánh sáng cục bộ."],
-                  ["Chương 5 — Phân loại", "Logistic/softmax, SVM, cross-entropy, confusion matrix, precision/recall/F1."],
+                  ["Chương 2: Tạo ảnh", "Ánh sáng, màu, RGB/HSV, chuẩn hoá màu, ảnh hưởng của thiết bị chụp."],
+                  ["Chương 3: Biểu diễn toàn cục", "Lược đồ màu, chuẩn hoá, intersection/chi-square/Bhattacharyya."],
+                  ["Chương 4: Đặc trưng cục bộ", "Gradient, HOG, block normalization, bất biến với ánh sáng cục bộ."],
+                  ["Chương 5: Phân loại", "Logistic/softmax, SVM, cross-entropy, confusion matrix, precision/recall/F1."],
                   ["Đánh giá", "Grouped split, leave-one-orchard-out, domain shift, calibration, shortcut learning."],
               ],
               widths=[5.2, 11.2], font_size=10)
@@ -553,7 +609,7 @@ def main():
                   ["Tổng", "5.932", "29"],
               ],
               widths=[7.0, 3.5, 3.5], font_size=10)
-    add_caption(doc, "Bảng 1. Phân bố lớp và nhóm chụp của bộ dữ liệu trong miền.")
+    add_caption(doc, "Bảng 2. Phân bố lớp và nhóm chụp của bộ dữ liệu trong miền.")
 
     doc.add_heading("3.2. Tập ngoài miền Việt Nam", level=2)
     doc.add_paragraph(
@@ -569,10 +625,10 @@ def main():
                   ["02", "Blast", "20"],
                   ["03", "Bacterial blight", "20"],
                   ["04", "Healthy (thí nghiệm ảnh khỏe, mục 5.5)", "21"],
-                  ["Tổng dùng test accuracy", "—", "53"],
+                  ["Tổng dùng test accuracy", "-", "53"],
               ],
               widths=[3.5, 6.0, 3.5], font_size=10)
-    add_caption(doc, "Bảng 2. Tập ngoài miền Việt Nam.")
+    add_caption(doc, "Bảng 3. Tập ngoài miền Việt Nam.")
 
     doc.add_heading("3.3. Quy ước nhãn", level=2)
     add_table(doc,
@@ -584,7 +640,7 @@ def main():
                   ["tungro", "Bệnh vàng lùn", "Rice tungro bacilliform virus"],
               ],
               widths=[4.5, 5.0, 7.0], font_size=10)
-    add_caption(doc, "Bảng 3. Quy ước nhãn dùng trong pipeline.")
+    add_caption(doc, "Bảng 4. Quy ước nhãn dùng trong pipeline.")
 
     doc.add_heading("3.4. Protocol chia dữ liệu", level=2)
     doc.add_paragraph(
@@ -596,15 +652,15 @@ def main():
         "Tập test grouped: 1.338 ảnh, đủ 4 lớp (264 bạc lá, 320 đạo ôn, 200 đốm nâu, 554 vàng lùn).",
         "Ngoài miền: 53 ảnh Việt Nam, không tham gia train.",
     ])
-    add_caption(doc, "Bảng 4. Tóm tắt split và số mẫu.")
     add_table(doc,
               ["Split", "Train", "Test", "Ghi chú"],
               [
                   ["Random 80/20", "4.745", "1.187", "Chỉ để so sánh leakage"],
                   ["Grouped 80/20", "4.594", "1.338", "Kết quả chính trong miền"],
-                  ["External VN", "—", "53", "Ngoài miền, 3 lớp bệnh"],
+                  ["External VN", "-", "53", "Ngoài miền, 3 lớp bệnh"],
               ],
               widths=[4.5, 3.0, 3.0, 6.0], font_size=10)
+    add_caption(doc, "Bảng 5. Tóm tắt split và số mẫu.")
 
     # ── 4. Method ───────────────────────────────────────────────────
     doc.add_heading("4. Phương pháp thực nghiệm", level=1)
@@ -653,7 +709,7 @@ def main():
                   ["Top-k", "4 lớp"],
               ],
               widths=[4.5, 12.0], font_size=10)
-    add_caption(doc, "Bảng 5. Cấu hình huấn luyện và inference.")
+    add_caption(doc, "Bảng 6. Cấu hình huấn luyện và inference.")
     doc.add_paragraph(
         "Bản Rust dùng Axum + SQLx + Dioxus/WASM. Model được export thành JSON (scaler mean/scale, coef, intercept, classes, "
         "metadata), không cần Python runtime. API chính: /api/lab/health, /models, /stats, /captures, /predict, /export.csv. "
@@ -675,19 +731,19 @@ def main():
                   ["full", "Baseline HSV 521 chiều", "Toàn bộ ảnh"],
                   ["hist_only", "Bỏ 9 moment màu, giữ 512 bin histogram", "Chỉ phân bố màu"],
                   ["border15", "Cắt bỏ vùng giữa, chỉ giữ vành ngoài 15% mỗi chiều (đã tính theo cạnh ngắn)",
-                   "Vùng viền: nền, khung ảnh, góc lá — không có vết bệnh"],
+                   "Vùng viền: nền, khung ảnh, góc lá, không có vết bệnh"],
                   ["center50", "Cắt vùng giữa 50% theo cạnh ngắn", "Vết bệnh ở giữa, bỏ khung/nền"],
                   ["grid4", "Ảnh 128×128 chia 4×4 ô, mỗi ô lấy mean/std của H,S,V (96 chiều)",
                    "Bố cục màu thô; không còn chi tiết vết bệnh"],
                   ["shuffle", "Xáo trộn vị trí pixel rồi trích xuất lại HSV", "Cùng phân bố màu, khác hoàn toàn bố cục"],
               ],
               widths=[2.4, 7.2, 6.4], font_size=9.5)
-    add_caption(doc, "Bảng 6. Thiết kế bốn probe shortcut; kết quả đo ở mục 5.4.")
+    add_caption(doc, "Bảng 7. Thiết kế bốn probe shortcut; kết quả đo ở mục 5.4.")
     doc.add_paragraph(
-        "Ngoài ra còn đo: (a) ảnh khỏe mạnh ngoài miền — 21 ảnh thư mục 04 bị loại khỏi test accuracy nay được đưa vào "
+        "Ngoài ra còn đo: (a) ảnh khỏe mạnh ngoài miền, gồm 21 ảnh thư mục 04 vốn bị loại khỏi test accuracy, nay được đưa vào "
         "mô hình 4 lớp để xem mô hình phản ứng thế nào với lá không bệnh; (b) calibration bằng ECE 15 bin trên cả test "
         "trong miền lẫn ngoài miền; (c) kiểm định McNemar giữa HSV và HOG; (d) độ chính xác theo từng nhóm chụp trong test; "
-        "(e) bản đồ đóng góp (attribution) của từng pixel màu cho lớp dự đoán — vì logistic tuyến tính trên histogram "
+        "(e) bản đồ đóng góp (attribution) của từng pixel màu cho lớp dự đoán, vì logistic tuyến tính trên histogram "
         "màu nên đóng góp tính được đúng nghĩa, không cần xấp xỉ. Các probe che lá bằng mask (foreground-only "
         "đúng nghĩa) chưa chạy vì bộ dữ liệu không kèm mask phân đoạn; bốn probe trên thay cho các đo đó bằng thao tác cắt "
         "vùng và phá cấu trúc không gian. Background randomization và Grad-CAM trên CNN vẫn là bước tiếp theo (mục 6.4)."
@@ -726,7 +782,7 @@ def main():
                   ["HOG + logistic", "Random 80/20", "1.187", "94,10%", "94,13%", "94,16%"],
               ],
               widths=[4.2, 4.0, 2.5, 2.7, 2.5, 2.5], font_size=9.5)
-    add_caption(doc, "Bảng 7. Accuracy trong miền; grouped là kết quả chính, random chỉ để so sánh leakage.")
+    add_caption(doc, "Bảng 8. Accuracy trong miền; grouped là kết quả chính, random chỉ để so sánh leakage.")
     add_figure(doc, "accuracy_bar.png", "Hình 3. So sánh accuracy grouped, random và ngoài miền.", width_cm=15.0)
 
     doc.add_heading("5.2. HOG theo từng lớp", level=2)
@@ -739,7 +795,7 @@ def main():
                   ["Tungro", "0,956", "0,236", "0,379", "554"],
               ],
               widths=[5.0, 3.0, 3.0, 3.0, 3.0], font_size=10)
-    add_caption(doc, "Bảng 8. HOG grouped 80/20: Tungro bị bỏ sót nhiều (recall 23,6%).")
+    add_caption(doc, "Bảng 9. HOG grouped 80/20: Tungro bị bỏ sót nhiều (recall 23,6%).")
     add_figure(doc, "confusion_hog_grouped.png", "Hình 4. Confusion matrix HOG grouped 80/20.", width_cm=11.5)
 
     doc.add_heading("5.3. Kết quả ngoài miền Việt Nam", level=2)
@@ -750,44 +806,44 @@ def main():
                   ["HOG + logistic", "53", "28,30%", "23,07%", "26,79%", "18,0–41,6%"],
               ],
               widths=[4.2, 1.8, 2.8, 2.8, 3.0, 4.0], font_size=9.5)
-    add_caption(doc, "Bảng 9. Accuracy ngoài miền trên 53 ảnh lúa Việt Nam (3 lớp bệnh).")
+    add_caption(doc, "Bảng 10. Accuracy ngoài miền trên 53 ảnh lúa Việt Nam (3 lớp bệnh).")
     add_figure(doc, "vn_recall.png", "Hình 5. Recall từng lớp ngoài miền: HSV và HOG.", width_cm=13.5)
 
     doc.add_heading("5.4. Bốn probe shortcut: mô hình có cần vết bệnh không?", level=2)
     doc.add_paragraph(
         "Mục 4.5 mô tả thiết kế; bảng dưới là kết quả đo trên cùng test 1.338 ảnh grouped. Cùng split, cùng huấn luyện, "
-        "chỉ đổi biểu diễn — nên mọi sai khác đều do tín hiệu bị loại khỏi đầu vào."
+        "chỉ đổi biểu diễn, nên mọi sai khác đều do tín hiệu bị loại khỏi đầu vào."
     )
     add_table(doc,
               ["Probe", "Chiều", "Accuracy", "Macro-F1", "95% CI (Wilson)", "So với full"],
               [
-                  ["full (baseline)", "521", "99,93%", "99,93%", "99,6–100,0%", "—"],
+                  ["full (baseline)", "521", "99,93%", "99,93%", "99,6–100,0%", "-"],
                   ["hist_only", "512", "99,93%", "99,93%", "99,6–100,0%", "−0,00 đ" ],
                   ["border15 (chỉ viền, bỏ vết bệnh)", "521", "99,93%", "99,93%", "99,6–100,0%", "−0,00 đ"],
                   ["center50 (chỉ giữa, bỏ khung)", "521", "99,63%", "99,64%", "99,1–99,8%", "−0,30 đ"],
                   ["grid4 (lưới màu 4×4)", "96", "78,92%", "77,11%", "76,7–81,0%", "−21,01 đ"],
-                  ["shuffle (xáo trộn pixel)", "521", "99,93% (suy ra)", "—", "khác biệt max |Δhist| = 0,00", "trùng khớp"],
+                  ["shuffle (xáo trộn pixel)", "521", "99,93% (suy ra)", "-", "khác biệt max |Δhist| = 0,00", "trùng khớp"],
               ],
               widths=[5.4, 1.4, 2.3, 2.0, 3.3, 2.2], font_size=9.5)
-    add_caption(doc, "Bảng 10. Kết quả bốn probe shortcut trên split grouped 80/20 (n = 1.338).")
+    add_caption(doc, "Bảng 11. Kết quả bốn probe shortcut trên split grouped 80/20 (n = 1.338).")
     add_figure(doc, "probe_accuracy.png", "Hình 6. Accuracy grouped của từng probe; đường đứt nét là HOG ngoài miền (28,3%).", width_cm=15.5)
     doc.add_paragraph(
-        "Diễn giải: border15 bỏ hết vùng giữa (chứa vết bệnh) mà vẫn 99,93% — bằng chứng trực tiếp nhất rằng biểu diễn "
+        "Diễn giải: border15 bỏ hết vùng giữa (chứa vết bệnh) mà vẫn 99,93%, tức biểu diễn "
         "HSV không cần đọc được vết bệnh để đoán lớp. center50 ngược lại, giữ vết bệnh mà bỏ khung vẫn 99,63%: cả hai "
         "phía bức ảnh đều đủ đoán vì chúng cùng mang màu của nhóm chụp. grid4 xấu đến mức không còn nhận ra vết bệnh nhưng "
-        "vẫn 78,92% — cao hơn HOG dùng toàn bộ đường biên (66,59%): bố cục màu thô đã thắng hình dạng. Shuffle dùng 238 ảnh, "
-        "histogram trước/sau xáo trộn trùng tuyệt đối (khác biệt tối đa 0,00), xác nhận tính bất biến theo định lý ở mục 2.1 — "
+        "vẫn 78,92%, cao hơn HOG dùng toàn bộ đường biên (66,59%): bố cục màu thô đã thắng hình dạng. Shuffle dùng 238 ảnh, "
+        "histogram trước/sau xáo trộn trùng tuyệt đối (khác biệt tối đa 0,00), đúng như tính bất biến ở mục 2.1: "
         "vì không đọc vị trí nên accuracy của HSV không thể đại diện cho hình dạng vết bệnh."
     )
     add_figure(doc, "attribution.png",
                "Hình 7. Bản đồ đóng góp của từng pixel màu tới lớp dự đoán (phải so với ảnh gốc bên trái). "
-               "Sóng góp rải đều toàn khung, kể cả viền và nền — không dồn vào vết bệnh ở giữa lá.",
+               "Đóng góp rải đều toàn khung, kể cả viền và nền, không dồn vào vết bệnh ở giữa lá.",
                width_cm=15.5)
 
     doc.add_heading("5.5. Ảnh khỏe mạnh, calibration và kiểm định", level=2)
     doc.add_paragraph(
         "a) Ảnh khỏe mạnh ngoài miền: 21 ảnh lá lúa khoẻ (thư mục 04, không có trong train) được đẩy qua mô hình 4 lớp. "
-        "Mô hình không có lớp “khỏe”, nên câu hỏi là nó phản hồi ra sao — nếu trả lời “khỏe” ở lớp gần nhất với high "
+        "Mô hình không có lớp “khỏe”, nên câu hỏi là nó phản hồi ra sao. Nếu nó trả lời “khỏe” ở lớp gần nhất với độ tin cậy cao "
         "confidence thì chưa đáng lo; nếu chẩn đoán một bệnh bất kỳ với confidence ≈ 100% thì đó là hành vi sai an toàn "
         "một bệnh viện thực sự không chấp nhận được."
     )
@@ -798,7 +854,7 @@ def main():
                   ["HOG + logistic", "21/21 (100%)", "95,79%", "55,38%", "đạo ôn 10, vàng lùn 5, bạc lá 5, đốm nâu 1"],
               ],
               widths=[3.4, 3.6, 3.6, 2.4, 5.0], font_size=9.5)
-    add_caption(doc, "Bảng 11. 21/21 ảnh lá khoẻ bị hai mô hình gán vào một trong bốn lớp bệnh.")
+    add_caption(doc, "Bảng 12. 21/21 ảnh lá khoẻ bị hai mô hình gán vào một trong bốn lớp bệnh.")
     doc.add_paragraph(
         "b) Calibration (ECE 15 bin, mục 2.5): confidence trung bình so với accuracy thực tế."
     )
@@ -806,14 +862,14 @@ def main():
               ["Bộ test", "Model", "Accuracy", "Confidence TB", "ECE", "Khoảng cách"],
               [
                   ["Grouped 80/20", "HSV", "99,93%", "99,95%", "0,001", "≈ 0 (nhưng accuracy là shortcut)"],
-                  ["Grouped 80/20", "HOG", "66,59%", "99,20%", "0,328", "+32,6 điểm — tự tin sai"],
+                  ["Grouped 80/20", "HOG", "66,59%", "99,20%", "0,328", "+32,6 điểm, tự tin sai"],
                   ["Ngoài miền 53 ảnh", "HSV", "41,51%", "99,65%", "0,581", "+58,1 điểm"],
                   ["Ngoài miền 53 ảnh", "HOG", "28,30%", "97,79%", "0,709", "+69,5 điểm"],
               ],
               widths=[3.8, 1.8, 2.4, 2.8, 1.8, 5.0], font_size=9.5)
-    add_caption(doc, "Bảng 12. ECE: confidence ≈ 100% nhưng accuracy ngoài miền chỉ 28–42%.")
+    add_caption(doc, "Bảng 13. ECE: confidence ≈ 100% nhưng accuracy ngoài miền chỉ 28 đến 42%.")
     doc.add_paragraph(
-        "ECE = 0,001 của HSV trong miền không phải tin tốt — nó chỉ nói mô hình tự tin và đúng trên cùng phân phối đó. "
+        "ECE = 0,001 của HSV trong miền không phải tin tốt. Nó chỉ nói mô hình tự tin và đúng trên cùng phân phối đó. "
         "Ra ngoài miền, cùng mô hình vẫn tự tin ~100% trong khi đúng 41,51% (ECE 0,581). Đây là lý do app không được phép "
         "hiện “99% chắc chắn” cho người dùng cuối."
     )
@@ -825,7 +881,7 @@ def main():
                   ["HSV vs HOG, ngoài miền", "17", "10", "1,33", "0,248 (khác biệt không ý nghĩa)"],
               ],
               widths=[4.6, 3.4, 3.4, 2.6, 3.0], font_size=9.5)
-    add_caption(doc, "Bảng 13. McNemar: HSV thắng HOG áp đảo trong miền, nhưng ngoài miền không còn ý nghĩa thống kê.")
+    add_caption(doc, "Bảng 14. McNemar: HSV thắng HOG áp đảo trong miền, nhưng ngoài miền không còn ý nghĩa thống kê.")
     add_table(doc,
               ["Nhóm chụp test", "n", "HSV", "HOG"],
               [
@@ -837,7 +893,7 @@ def main():
                   ["TUNGRO4", "277", "99,6%", "26,7%"],
               ],
               widths=[5.5, 2.0, 3.5, 3.5], font_size=9.5)
-    add_caption(doc, "Bảng 14. Accuracy theo từng nhóm chụp chưa thấy: HSV đều ~100%, HOG sụp ở nhóm Tungro.")
+    add_caption(doc, "Bảng 15. Accuracy theo từng nhóm chụp chưa thấy: HSV đều ~100%, HOG sụp ở nhóm Tungro.")
 
     doc.add_heading("5.6. Kiểm chứng Rust và Python", level=2)
     doc.add_paragraph(
@@ -849,9 +905,10 @@ def main():
 
     doc.add_heading("5.7. Diễn giải kết quả", level=2)
     doc.add_paragraph(
-        "HSV đạt gần tuyệt đối trên cả grouped split. Điều này không chứng minh mô hình hiểu bệnh: lược đồ màu 8×8×8 gần như "
-        "là “dấu vân tay” của màu lá, ánh sáng và nền đất trong từng nhóm chụp. Khi các nhóm chụp khác nhau nhưng cùng lớp, "
-        "HSV vẫn có thể dựa vào màu đặc trưng của lớp/nhóm. Vì vậy 99,93% là kết quả đáng ngờ, không phải thành tích."
+        "HSV đạt gần tuyệt đối trên cả grouped split. Điều này không chứng minh mô hình hiểu bệnh. Lược đồ màu 8×8×8 gần như "
+        "là dấu vân tay của màu lá, ánh sáng và nền đất trong từng nhóm chụp. Khi các nhóm chụp khác nhau nhưng cùng lớp, "
+        "HSV vẫn có thể dựa vào màu đặc trưng của lớp hoặc nhóm. Con số 99,93% vì vậy là kết quả đáng ngờ chứ không phải "
+        "thành tích."
     )
     doc.add_paragraph(
         "HOG grouped 66,59% thấp hơn nhiều so với random 94,10%. Chênh lệch này là bằng chứng của rò rỉ do augment: random "
@@ -859,19 +916,20 @@ def main():
         "Tungro là lớp khó nhất (recall 23,6%), có thể do triệu chứng vàng lùn giống với thay đổi màu do ánh sáng/dinh dưỡng."
     )
     doc.add_paragraph(
-        "Ngoài miền, HSV còn 41,51% và HOG còn 28,30% — HOG thấp hơn mức ngẫu nhiên 33,3%. Khoảng cách này cho thấy mô hình "
-        "không chuyển được sang ảnh Việt Nam. Đây là điểm mấu chốt của đề tài: accuracy trong miền không đại diện cho năng lực "
-        "thực địa. Hơn nữa, mô hình vẫn tự tin ~99,7% trong khi đúng 41,5% (ECE 0,581) — tức độ tin cậy tự báo cáo không "
-        "phụ thuộc vào việc mô hình có đúng hay không."
+        "Ngoài miền, HSV còn 41,51% và HOG còn 28,30%, tức HOG thấp hơn mức đoán bừa 33,3%. Khoảng cách này cho thấy mô hình "
+        "không chuyển được sang ảnh Việt Nam. Accuracy trong miền vì thế không đại diện cho năng lực thực địa. Thêm vào đó, mô "
+        "hình vẫn tự tin khoảng 99,7% trong khi chỉ đúng 41,5% (ECE 0,581), nghĩa là độ tin cậy tự báo cáo không phụ thuộc "
+        "vào việc mô hình có đúng hay không."
     )
     doc.add_paragraph(
-        "Bốn probe shortcut củng cố diễn giải: chỉ viền ảnh (không có vết bệnh) vẫn 99,93%; lưới màu 4×4 96 chiều vẫn 78,92% "
-        "và 21/21 ảnh khỏe mạnh bị gán bệnh với confidence ~100%. Đây không còn là suy luận gián tiếp — biểu diễn màu đơn thuần "
-        "đã đủ để dựng lại phần lớn kết quả trong miền, nên accuracy HSV không đo được khả năng phát hiện bệnh."
+        "Bốn probe shortcut củng cố cách diễn giải này. Chỉ viền ảnh, không có vết bệnh, vẫn cho 99,93%. Lưới màu 4×4 chỉ 96 "
+        "chiều vẫn cho 78,92%. 21/21 ảnh khỏe mạnh bị gán bệnh với confidence gần 100%. Đây không còn là suy luận gián tiếp: "
+        "biểu diễn màu đơn thuần đã dựng lại được phần lớn kết quả trong miền, nên accuracy HSV không đo được khả năng phát "
+        "hiện bệnh."
     )
 
     # ── 6. Discussion ───────────────────────────────────────────────
-    doc.add_heading("6. Thảo luận: như vậy đã ok chưa?", level=1)
+    doc.add_heading("6. Thảo luận", level=1)
     doc.add_heading("6.1. Đánh giá theo từng mức", level=2)
     add_table(doc,
               ["Mức", "Hiện tại", "Đánh giá"],
@@ -884,25 +942,25 @@ def main():
                   ["Triển khai thực tế", "Chưa đủ tin cậy", "Không nên"],
               ],
               widths=[4.0, 9.0, 4.0], font_size=9.5)
-    add_caption(doc, "Bảng 15. Mức độ hoàn thành so với yêu cầu đề tài 15.")
+    add_caption(doc, "Bảng 16. Mức độ hoàn thành so với yêu cầu đề tài 15.")
 
-    doc.add_heading("6.2. Mô hình học bệnh hay học chỗ chụp?", level=2)
+    doc.add_heading("6.2. Mô hình học bệnh hay học chỗ chụp", level=2)
     doc.add_paragraph(
-        "Bằng chứng hiện có nghiêng về giả thuyết “học chỗ chụp/màu nền”, nhưng chưa đủ để kết luận nhân quả:"
+        "Bằng chứng nghiêng về giả thuyết mô hình học chỗ chụp và màu nền, nhưng chưa đủ để kết luận nhân quả:"
     )
     add_bullets(doc, [
         "HSV gần 100% ngay cả khi chia theo nhóm chụp; lược đồ màu không mô tả hình dạng vết bệnh.",
-        "Chỉ viền ngoài 15% khung ảnh (bỏ trung tâm nơi vết bệnh) vẫn đạt 99,93% — chứng cứ trực tiếp.",
-        "Lưới màu 4×4 96 chiều, không chi tiết vết bệnh, vẫn đạt 78,92% — cao hơn HOG dùng toàn bộ đường biên (66,59%).",
-        "21/21 ảnh lá khỏe mạnh bị gán vào một trong bốn lớp bệnh, confidence 95,8–100% — mô hình không hề biết “khỏe”.",
-        "Random split HOG 94,10% giảm còn 66,59% khi grouped — accuracy cao một phần nhờ ảnh gần trùng.",
-        "Ngoài miền giảm còn 41,51% (HSV) và 28,30% (HOG) — domain shift rất mạnh; ngoài miền HSV–HOG không khác ý nghĩa thống kê (McNemar p = 0,248).",
+        "Chỉ viền ngoài 15% khung ảnh (bỏ trung tâm nơi vết bệnh) vẫn đạt 99,93%, đây là chứng cứ trực tiếp.",
+        "Lưới màu 4×4 96 chiều, không chi tiết vết bệnh, vẫn đạt 78,92%, cao hơn HOG dùng toàn bộ đường biên (66,59%).",
+        "21/21 ảnh lá khỏe mạnh bị gán vào một trong bốn lớp bệnh với confidence 95,8 đến 100%, mô hình không hề biết “khỏe”.",
+        "Random split HOG 94,10% giảm còn 66,59% khi grouped, tức accuracy cao một phần nhờ ảnh gần trùng.",
+        "Ngoài miền giảm còn 41,51% (HSV) và 28,30% (HOG), domain shift rất mạnh. Trên tập ngoài miền, HSV và HOG không khác nhau có ý nghĩa thống kê (McNemar p = 0,248).",
         "Pilot trước đó: mean HSV của nhóm chụp phân loại lớp bằng leave-one-group-out đạt 100%; khoảng cách màu trong lớp nhỏ hơn giữa lớp rất nhiều.",
-        "Chưa có che nền bằng mask phân đoạn (background-only đúng nghĩa), background randomization và Grad-CAM trên CNN — nên chưa thể kết luận nhân quả tuyệt đối.",
+        "Chưa có che nền bằng mask phân đoạn (background-only đúng nghĩa), background randomization và Grad-CAM trên CNN, nên chưa thể kết luận nhân quả tuyệt đối.",
     ])
     doc.add_paragraph(
-        "Kết luận trung thực: với dữ liệu hiện tại, mô hình có khả năng cao đang dùng màu sắc/bối cảnh chụp làm tín hiệu tắt. "
-        "Để chứng minh mô hình học đặc điểm bệnh, cần thêm thí nghiệm che nền, thay nền, Grad-CAM và dữ liệu nhiều vườn thật."
+        "Với dữ liệu hiện tại, nhiều khả năng mô hình đang dùng màu sắc và bối cảnh chụp làm tín hiệu chính. Muốn chứng minh "
+        "nó học được vết bệnh thì cần thêm thí nghiệm che nền, thay nền, Grad-CAM và dữ liệu từ nhiều vườn thật."
     )
 
     doc.add_heading("6.3. Cách trả lời hội đồng", level=2)
@@ -910,19 +968,19 @@ def main():
         ("Vì sao HSV 99,9% mà ra vườn chỉ 41%?",
          "Vì HSV học màu/nền. Grouped split vẫn giữ màu đặc trưng của nhóm; ảnh Việt Nam đổi ánh sáng, nền, thiết bị nên phân phối màu đổi. Đây là domain shift và shortcut, không phải mô hình hiểu bệnh. Bằng chứng: chỉ cắt lấy viền 15% khung ảnh, bỏ hẳn vết bệnh, vẫn được 99,93%."),
         ("Em có chứng cứ nào trực tiếp cho thấy mô hình học màu chứ không học bệnh không?",
-         "Có ba cách đo trực tiếp: (1) bỏ trung tâm ảnh, chỉ giữ viền — vẫn 99,93%; (2) đại diện hóa thành lưới màu 4×4 96 chiều, không còn chi tiết vết bệnh — vẫn 78,92%, thắng HOG 66,59%; (3) xáo trộn vị trí pixel, histogram HSV trùng tuyệt đối nên kết quả giữ nguyên — mô hình không đọc bố cục. Cộng thêm 21/21 ảnh lá khoẻ bị gán bệnh với confidence ~100%."),
+         "Có ba cách đo trực tiếp. Bỏ trung tâm ảnh, chỉ giữ viền, vẫn đạt 99,93%. Đại diện ảnh bằng lưới màu 4×4 chỉ 96 chiều, không còn chi tiết vết bệnh, vẫn đạt 78,92% và thắng HOG 66,59%. Xáo trộn vị trí pixel thì histogram HSV trùng tuyệt đối nên kết quả giữ nguyên, tức mô hình không đọc bố cục. Thêm vào đó, 21/21 ảnh lá khoẻ bị gán bệnh với confidence gần 100%."),
         ("Vì sao HOG thấp hơn HSV?",
          "HOG bỏ thông tin màu, chỉ giữ gradient/kết cấu. Trên bộ này, màu là tín hiệu rất mạnh nên HSV thắng; HOG trung thực hơn nhưng vẫn nhầm Tungro vì triệu chứng vàng lùn giống thay đổi màu do ánh sáng."),
         ("Sao confidence 99% mà sai nhiều thế? ECE nói gì?",
-         "ECE đo khoảng cách giữa confidence trung bình và accuracy thực tế. Trong miền ECE(HOG) = 0,328; ngoài miền HSV/HOG = 0,581/0,709 — mô hình tự tin ~99% nhưng đúng chỉ 28–42%. Vì vậy app không hiện “chắc chắn %” cho người dùng cuối."),
+         "ECE đo khoảng cách giữa confidence trung bình và accuracy thực tế. Trong miền, ECE của HOG là 0,328. Ngoài miền, ECE là 0,581 cho HSV và 0,709 cho HOG: mô hình tự tin khoảng 99% nhưng chỉ đúng 28 đến 42%. Vì vậy app không hiện phần trăm chắc chắn cho người dùng cuối."),
         ("Đã chứng minh mô hình học bệnh hay chỗ chụp chưa?",
-         "Bằng chứng nay đã trực tiếp (probe viền, lưới màu, ảnh khoẻ) và nghiêng mạnh về “học chỗ chụp”. Nhưng đây là tương quan, chưa phải nhân quả tuyệt đối: chưa che nền bằng mask phân đoạn, chưa randomize nền, chưa Grad-CAM. Cần các thí nghiệm đó để đóng hồ sơ."),
-        ("21 ảnh khoẻ bị gán bệnh — mô hình có “ảo” không?",
-         "Không có lớp khoẻ nên mô hình buộc phải chọn 1 trong 4 bệnh. Nhưng điểm đáng lo là confidence 99,9% thay vì phân bố đều/rời rạc — mô hình không hề biết khái niệm “khỏe”, đó là lý do phải bổ sung lớp này trước khi tin tưởng."),
+         "Bằng chứng nay đã trực tiếp, gồm probe viền, lưới màu và ảnh khoẻ, và nghiêng mạnh về giả thuyết học chỗ chụp. Đây vẫn là tương quan, chưa phải nhân quả: chưa che nền bằng mask phân đoạn, chưa randomize nền, chưa có Grad-CAM. Cần các thí nghiệm đó để kết luận."),
+        ("21 ảnh khoẻ bị gán bệnh, mô hình có “ảo” không?",
+         "Không có lớp khoẻ nên mô hình buộc phải chọn 1 trong 4 bệnh. Điểm đáng lo là confidence 99,9% thay vì một phân bố rời rạc: mô hình không có khái niệm “khỏe”, nên phải bổ sung lớp này trước khi tin kết quả."),
         ("Sao không dùng LLM trong app làm mô hình chính?",
          "LLM zero-shot không có ground truth, không tái lập, confidence không calibrated. Nó phù hợp làm demo sản phẩm, không phù hợp làm thực nghiệm khoa học."),
         ("Đóng góp chính là gì?",
-         "Pipeline đánh giá trung thực (grouped split + external), baseline HSV/HOG, bản Rust nhẹ, bốn probe shortcut đo được, và bằng chứng định lượng rằng accuracy trong miền có thể bị thổi phồng bởi màu/nền."),
+         "Pipeline đánh giá trung thực (grouped split, tập ngoài miền), baseline HSV/HOG, bản Rust nhẹ, bốn probe shortcut và bằng chứng định lượng rằng accuracy trong miền có thể bị thổi phồng bởi màu và nền."),
     ]
     for q, a in qa:
         p = doc.add_paragraph()
@@ -958,22 +1016,22 @@ def main():
     # ── 8. Conclusion ───────────────────────────────────────────────
     doc.add_heading("8. Kết luận", level=1)
     doc.add_paragraph(
-        "Đề tài đã xây dựng được một pipeline thị giác máy tính đầy đủ cho bài toán bệnh lá: từ biểu diễn màu/hình dạng, "
-        "phân loại, chia nhóm theo nơi chụp, đến đánh giá trong miền và ngoài miền. Kết quả định lượng cho thấy một mô hình "
-        "có thể đạt accuracy rất cao trên tập cùng miền nhưng giảm mạnh khi đổi vùng chụp. Với HSV, accuracy gần 100% là "
-        "dấu hiệu của shortcut màu/nền; HOG trung thực hơn nhưng vẫn chỉ 66,59% grouped và 28,30% ngoài miền."
+        "Báo cáo đã dựng một pipeline thị giác máy tính đầy đủ cho bài toán bệnh lá, gồm biểu diễn màu và hình dạng, phân loại, "
+        "chia nhóm theo nơi chụp, và đánh giá trong miền lẫn ngoài miền. Kết quả cho thấy một mô hình có thể đúng rất cao "
+        "trên tập cùng miền rồi giảm mạnh khi đổi vùng chụp. Với HSV, accuracy gần 100% là dấu hiệu của shortcut màu và "
+        "nền. HOG trung thực hơn nhưng vẫn chỉ đạt 66,59% grouped và 28,30% ngoài miền."
     )
     doc.add_paragraph(
-        "Trả lời ngắn cho câu hỏi đề tài: bằng chứng hiện tại — nay đã đo trực tiếp thay vì chỉ suy luận — cho thấy mô hình "
-        "học đặc điểm nơi chụp nhiều hơn học đặc điểm bệnh. Chỉ viền ảnh không vết bệnh vẫn cho 99,93%; lưới màu thô 4×4 "
-        "đạt 78,92% và thắng HOG; 21/21 ảnh lá khoẻ bị chẩn đoán bệnh với confidence ~100%; ngoài miền accuracy rơi còn "
-        "28–42% trong khi confidence vẫn ~99%. Để chuyển từ bằng chứng thành kết luận nhân quả, cần che nền bằng mask, "
-        "randomize nền, Grad-CAM trên CNN và dữ liệu nhiều vườn thật. Vì vậy kết quả hiện tại là baseline tốt với bằng "
-        "chứng shortcut định lượng, chưa phải kết luận cuối cùng và chưa đủ để triển khai thật."
+        "Trả lời ngắn cho câu hỏi của đề tài: bằng chứng hiện tại, nay đo trực tiếp chứ không chỉ suy luận, cho thấy mô hình "
+        "học đặc điểm nơi chụp nhiều hơn học vết bệnh. Chỉ viền ảnh không có vết bệnh vẫn cho 99,93%. Lưới màu thô 4×4 "
+        "đạt 78,92% và thắng HOG. 21/21 ảnh lá khoẻ bị chẩn đoán bệnh với confidence gần 100%. Ngoài miền, accuracy rơi còn "
+        "28 đến 42% trong khi confidence vẫn gần 99%. Muốn chuyển từ bằng chứng sang kết luận nhân quả thì cần che nền "
+        "bằng mask, randomize nền, Grad-CAM trên CNN và dữ liệu từ nhiều vườn thật. Kết quả hiện tại là baseline tốt kèm "
+        "bằng chứng shortcut định lượng, chưa đủ để triển khai thật."
     )
     doc.add_paragraph(
-        "Hướng phát triển: mở rộng bộ dữ liệu vườn thật, thêm healthy, huấn luyện CNN nhẹ, áp dụng domain adaptation/background "
-        "randomization, hiệu chuẩn confidence và tích hợp vào AgriScan Lab để thu thập dữ liệu liên tục."
+        "Hướng phát triển: mở rộng bộ dữ liệu vườn thật, thêm lớp healthy, huấn luyện CNN nhẹ, áp dụng domain adaptation và "
+        "background randomization, hiệu chuẩn confidence, rồi tích hợp vào AgriScan Lab để thu thập dữ liệu liên tục."
     )
 
     # ── 9. References ───────────────────────────────────────────────
@@ -1013,7 +1071,7 @@ def main():
 
     # ── Appendix ────────────────────────────────────────────────────
     doc.add_page_break()
-    doc.add_heading("Phụ lục A — Lệnh chạy và API", level=1)
+    doc.add_heading("Phụ lục A. Lệnh chạy và API", level=1)
     add_code(doc, [
         "# Rust Lab UI",
         "./scripts/rust-up.sh",
@@ -1033,7 +1091,7 @@ def main():
         "DELETE /api/lab/captures/{id}",
     ])
 
-    doc.add_heading("Phụ lục B — Kết quả JSON", level=1)
+    doc.add_heading("Phụ lục B. Kết quả JSON", level=1)
     doc.add_paragraph(
         "Kết quả đầy đủ: research/outputs/metrics/holdout_eval.json; model: rust_lab/models/*.json; "
         "parity: research/data/parity/."
@@ -1047,9 +1105,63 @@ def main():
         "hog VN      : acc=0.2830  macroF1=0.2307  balAcc=0.2679  n=53",
     ])
 
-    doc.add_heading("Phụ lục C — Mẫu ảnh", level=1)
+    doc.add_heading("Phụ lục C. Mẫu ảnh", level=1)
     add_figure(doc, "samples_rice.jpg", "Hình C.1. Mẫu ảnh bốn lớp bệnh trong bộ Rice Leaf Disease Images.", width_cm=15.0)
     add_figure(doc, "samples_vn.jpg", "Hình C.2. Mẫu ảnh lúa Việt Nam dùng làm tập ngoài miền.", width_cm=15.0)
+
+    # ── Appendix D: formula explanations ────────────────────────────
+    doc.add_page_break()
+    doc.add_heading("Phụ lục D. Giải thích từng công thức", level=1)
+    doc.add_paragraph(
+        "Phụ lục này giải thích từng ký hiệu và ý nghĩa của các công thức ở Chương 2, để trả lời câu hỏi về công thức "
+        "khi bảo vệ. Bản đầy đủ hơn nằm ở docs/lab/GIAI_THICH_CONG_THUC.md."
+    )
+    explain = [
+        ("HSV", "V là kênh mạnh nhất, tức độ sáng. Δ là hiệu kênh mạnh nhất và yếu nhất; Δ = 0 nghĩa là xám. S = Δ/V nên "
+                "S = 0 đúng khi xám, còn S lớn là màu thuần. H quay vòng vì là góc, nên đỏ nằm ở cả 0° và 360°."),
+        ("Ba bẫy OpenCV", "H nằm trong [0,180) chứ không phải [0,360). Đỏ bị cắt làm hai đầu thang, sửa bằng cách gộp bin "
+                          "hoặc dịch H' = (H+90) mod 180. Điểm xám không có hue nên dồn vào bin 0 nếu không mask; slide "
+                          "Chương 3 dùng mask S ≥ 40 và V ≥ 40."),
+        ("Lược đồ màu", "H_b là tỉ lệ điểm ảnh rơi vào bin b. Không có toạ độ trong công thức, nên lược đồ không đổi khi "
+                        "dịch, xoay, lật hay đổi kích thước ảnh. Cũng vì vậy nó không nói được vết bệnh nằm ở đâu."),
+        ("Số bin", "Số ô bằng tích số bin trên từng trục: 8 bin một chiều, 8×4 hai chiều, 8×8×8 = 512 ba chiều. Càng nhiều "
+                   "ô thì càng tách được màu gần nhau nhưng càng nhiều ô rỗng khi ảnh ít điểm ảnh."),
+        ("Intersection", "Cộng phần chồng lên nhau của hai lược đồ. Bằng 1 khi trùng khít, bằng 0 khi không chia bin nào."),
+        ("Chi-square", "Chia bình phương hiệu cho tổng, nên bin nhiều điểm ảnh bớt được trọng số. Bằng 0 khi trùng."),
+        ("Bhattacharyya", "Căn của tích từng bin, cộng lại, lấy 1 trừ đi rồi căn lần nữa. Kết quả là khoảng cách, bằng 0 "
+                          "khi trùng."),
+        ("HOG: gradient", "g_x và g_y là hiệu hai điểm ảnh kề. m là độ mạnh cạnh, θ là hướng. Lấy mod π nghĩa là dùng "
+                          "hướng không dấu, nhờ vậy chỉ cần 8 hoặc 9 bin."),
+        ("HOG: histogram ô", "Mỗi điểm ảnh bỏ một phiếu vào bin chứa θ, phiếu nặng bằng m, nên cạnh mạnh có tiếng nói hơn."),
+        ("HOG: chuẩn hoá khối", "Ba bước đúng thứ tự: chia cho độ dài để khử tương phản, cắt ngưỡng 0,2, rồi chia lại. "
+                                "Thiếu bước cuối thì các khối có cạnh mạnh sẽ dài hơn khối khác."),
+        ("Vì sao HOG bền với ánh sáng", "Cộng hằng số vào mọi điểm ảnh không đổi hiệu hai điểm kề, nên m không đổi. Nhân "
+                                       "tương phản với k thì cả khối nhân k, nhưng phép chia độ dài triệt tiêu k."),
+        ("Logistic/softmax", "z là logit, chưa phải xác suất. Softmax mũ hoá rồi chia tổng để ra xác suất. L là "
+                             "cross-entropy, nhỏ khi xác suất của lớp đúng cao. Dự đoán là lớp có p lớn nhất."),
+        ("SVM", "Dạng gốc tối thiểu ½ · ‖w‖² cộng hinge loss. C là mức phạt: C lớn thì lề hẹp, ít vectơ hỗ trợ, dễ overfit. "
+                "Dạng đối ngẫu chỉ dùng tích vô hướng K, nên đổi K là đổi được biên phi tuyến. RBF với γ lớn cho biên "
+                "cong theo từng điểm."),
+        ("Grouped split", "g_i là mã nhóm chụp. Grouped split giữ trọn nhóm về một phía nên ảnh augment của cùng ảnh gốc "
+                          "không nằm cả train lẫn test. Acc_LOGO là trung bình có trọng số, mỗi vườn lần lượt làm test."),
+        ("Macro-F1, balanced acc", "Macro-F1 lấy trung bình F1 từng lớp với trọng số bằng nhau, nên lớp ít mẫu có tiếng nói "
+                                   "ngang lớp nhiều mẫu. Balanced acc là trung bình recall các lớp."),
+        ("Wilson", "Chính xác hơn p ± z·sqrt(p(1−p)/n) khi n nhỏ hoặc p gần 0 hay 1, đúng trường hợp 53 ảnh Việt Nam."),
+        ("McNemar", "Chỉ dùng khi hai mô hình chạy cùng một tập test. b là số mẫu mô hình 1 đúng còn mô hình 2 sai, c là "
+                    "chiều ngược lại; mẫu cả hai cùng đúng hoặc cùng sai không tính."),
+        ("ECE", "Chia confidence thành các khoảng, so accuracy thực tế với confidence trung bình trong từng khoảng, nhân "
+                "tỉ lệ số mẫu rồi cộng. ECE = 0 là calibrated hoàn hảo."),
+        ("Bất đẳng thức domain shift", "Lỗi ở miền đích không nhỏ hơn được lỗi ở miền nguồn cộng phần do hai miền khác "
+                                       "nhau và lỗi của bộ phân loại lý tưởng. Đây là lý do phải báo accuracy ngoài miền."),
+        ("Grad-CAM", "α là trung bình gradient của feature map theo lớp c. L là tổng có trọng số, cắt phần âm. r_in là tỉ "
+                     "lệ năng lượng nằm trong mask lá; r_in thấp nghĩa là mô hình nhìn ra ngoài lá."),
+    ]
+    for term, text in explain:
+        p = doc.add_paragraph()
+        r = p.add_run(term + ". ")
+        r.bold = True; r.font.size = Pt(11); r.font.name = "Times New Roman"
+        r = p.add_run(text)
+        r.font.size = Pt(11); r.font.name = "Times New Roman"
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     doc.save(OUT)
