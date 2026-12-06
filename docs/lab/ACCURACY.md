@@ -65,14 +65,45 @@ Lưu ý: model có 4 lớp, nên một số ảnh VN bị dự đoán thành `tu
 
 HOG ngoài miền **thấp hơn ngẫu nhiên** (28,3% so với chance 33,3%), cho thấy model không chuyển được sang ảnh Việt Nam.
 
-## 3. Đọc kết quả
+## 3. Thí nghiệm shortcut (probe)
+
+`research/scripts/experiment_shortcut.py` — cùng split grouped 80/20 (seed 0),
+cùng huấn luyện logistic SGD, chỉ đổi biểu diễn đầu vào:
+
+| Probe | Chiều | Accuracy | Ghi chú |
+|---|---:|---:|---|
+| full (baseline HSV) | 521 | **99,93%** | |
+| hist_only | 512 | **99,93%** | bỏ 9 moment, giữ histogram |
+| border15 (chỉ viền 15% khung, bỏ vết bệnh) | 521 | **99,93%** | không cần nhìn thấy vết bệnh |
+| center50 (chỉ giữa, bỏ khung) | 521 | **99,63%** | |
+| grid4 (lưới màu 4×4) | 96 | **78,92%** | > HOG toàn khung 66,59% |
+| shuffle (xáo trộn pixel) | 521 | trùng khớp | khác biệt max \|Δhist\| = 0,00 trên 238 ảnh |
+
+Khác:
+
+- **Ảnh khỏe mạnh:** 21/21 ảnh lá khoẻ (dsvn_dl/04) bị gán vào 1 trong 4 bệnh;
+  confidence TB 99,996% (HSV) / 95,79% (HOG), thấp nhất 99,91% / 55,38%.
+- **ECE (15 bin):** grouped HSV 0,001, HOG 0,328; ngoài miền HSV 0,581, HOG 0,709 —
+  confidence ~99% nhưng accuracy 28–42%.
+- **McNemar:** grouped HSV vs HOG p ≈ 1,1×10⁻¹³⁴; ngoài miền p = 0,248 (khác biệt
+  không ý nghĩa — cả hai đều kém).
+- **Theo nhóm test:** HSV 99,6–100% ở cả 6 nhóm; HOG sụp ở TUNGRO2 20,6%, TUNGRO4 26,7%.
+- **Attribution:** `docs/lab/figures/attribution.png` — đóng góp rải đều toàn khung.
+
+Output: `research/outputs/metrics/shortcut_experiments.json`.
+
+```bash
+python3 research/scripts/experiment_shortcut.py
+```
+
+## 4. Đọc kết quả
 
 - **HSV grouped 99,93% không phải kết quả tốt để khoe.** HSV học màu/nền rất mạnh; trên bộ này màu gần như là “chữ ký” của lớp/nhóm chụp. Đây là shortcut, không phải hiểu bệnh.
 - **HOG grouped 66,59% là baseline trung thực hơn.** Random split 94,10% cao hơn hẳn vì các bản augment của cùng ảnh gốc nằm cả train/test; không dùng random split làm kết quả chính.
 - **Ngoài miền 41,51% (HSV) và 28,30% (HOG) là chưa ok cho triển khai.** Khoảng cách in-domain/out-domain quá lớn; model không ổn định khi đổi vùng chụp.
 - **Kết luận:** pipeline và app đã chạy đúng; **độ chính xác chưa đủ để coi là sản phẩm**. Đây là baseline để làm tiếp domain adaptation/background analysis, đúng tinh thần đề tài 15.
 
-## 4. Cách tái lập
+## 5. Cách tái lập
 
 ```bash
 cd /home/ngoctan/Downloads/AgriScanLab
@@ -91,12 +122,12 @@ PY
 
 Kết quả Rust API khớp Python: HSV 22/53 (41,51%), HOG 15/53 (28,30%).
 
-## 5. Việc cần làm để cải thiện
+## 6. Việc cần làm để cải thiện
 
 1. **Dữ liệu vườn thật:** 2–3 vườn, 3 bệnh + khỏe, 600–1.200 ảnh; chia leave-one-orchard-out.
 2. **Thêm lớp `healthy`:** Paddy Doctor `Normal` hoặc ảnh vườn; train lại 5 lớp.
-3. **Giảm shortcut nền:** mask lá, background randomization, color normalization.
-4. **CNN MobileNetV3 fine-tune:** linear probe trước, fine-tune sau; so với HOG.
+3. **Giảm shortcut nền:** mask lá (background/foreground-only đúng nghĩa), background randomization, color normalization.
+4. **CNN MobileNetV3 fine-tune:** linear probe trước, fine-tune sau; so với HOG; thêm Grad-CAM + r_in.
 5. **Cân bằng lớp:** Tungro recall thấp; dùng class weight/oversampling.
-6. **Calibration:** ECE/temperature scaling; confidence hiện chưa đáng tin ngoài miền.
+6. **Calibration:** ECE/temperature scaling; confidence hiện chưa đáng tin ngoài miền (ECE 0,58–0,71).
 7. **OOD lớn hơn:** Paddy Doctor hoặc ảnh vườn thật; 53 ảnh VN chỉ là case study.
