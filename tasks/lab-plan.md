@@ -5,8 +5,8 @@
 - **Chủ đề:** Nhận biết bệnh trên lá, kiểm chứng chéo giữa các vườn — mô hình học đặc điểm bệnh hay chỉ học chỗ chụp?
 - **Repo:** `/home/ngoctan/Downloads/AgriScanLab` — `github.com/NgocTanCSE/AgriScanLab`
 - **Nhánh chính:** `main`
-- **Lịch sử:** repo được tách ra từ `DetectPLanet` ở commit `a7d1de2`; từ đó
-  `DetectPLanet` không còn liên quan và không được dùng nữa.
+- **Lịch sử:** repo được tách ra từ một dự án cũ ở commit `a7d1de2`; dự án đó
+  không còn liên quan và không được dùng nữa.
 
 ---
 
@@ -53,8 +53,8 @@ Tạo một bản **AgriScan Lab** độc lập, phục vụ đúng đề tài 1
 
 ### 2.1 Lịch sử hình thành
 
-Repo được tách từ `DetectPLanet` ở commit `a7d1de2`, sau đó nhánh lab được
-merge vào `main`. Hiện `AgriScanLab` là nguồn duy nhất.
+Repo tách từ một repo cũ ở commit `a7d1de2`, sau đó nhánh lab được merge vào
+`main`. Hiện `AgriScanLab` là nguồn duy nhất.
 
 ### 2.2 Trạng thái hiện tại
 
