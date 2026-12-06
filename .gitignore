@@ -50,19 +50,21 @@ workers/ai-worker/.wrangler/
 *.tsbuildinfo
 
 # Gradle / Android build artifacts (not source)
+# NOTE: these must be **-prefixed, not anchored to the repo root.
+# `/android/.cxx/` only matched android/.cxx and MISSED android/app/.cxx,
+# which is why 442 MB of CMake object files were committed by accident.
 .gradle/
-/build/
-/android/app/build/
-/android/captures/
-/android/.cxx/
-/android/cmake/
+**/build/
+**/.cxx/
+**/.gradle/
+**/cmake/
+android/captures/
+**/local.properties
+**/*.iml
+**/*.hprof
 
 # iOS
 /ios
 
-# Admin app (React Native) native build output
-/frontend_admin/android/.gradle/
-/frontend_admin/android/build/
-/frontend_admin/android/app/build/
-/frontend_admin/android/.cxx/
-/frontend_admin/android/local.properties
+# Android Studio / IDE
+.idea/
