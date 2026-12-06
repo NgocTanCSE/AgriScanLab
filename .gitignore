@@ -40,6 +40,33 @@ yarn-error.*
 # local env files
 .env*.local
 .env
+.env.lab
+
+# Lab research artifacts (datasets, checkpoints, generated outputs)
+.research_data/
+research/.venv/
+research/data/raw/
+research/data/interim/
+research/data/processed/
+research/outputs/
+research/**/*.onnx
+research/**/*.pt
+research/**/*.pth
+research/**/*.ckpt
+
+# Python caches
+__pycache__/
+*.pyc
+
+# Runtime lab uploads (do not commit user photos)
+db/api/uploads/lab/
+
+# Rust lab artifacts
+rust_lab/target/
+rust_lab/web/dist/
+rust_lab/uploads/*
+!rust_lab/uploads/.gitkeep
+rust_lab/.env.rust
 
 # Cloudflare Workers
 workers/ai-worker/node_modules/
