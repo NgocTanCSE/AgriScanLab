@@ -1,0 +1,80 @@
+# syntax=docker/dockerfile:1
+
+# ---------------------------------------------------------------------------
+# AgriScan Lab Plan B — Rust API + static Dioxus/WASM console
+#
+# Build context is the repository root (see docker-compose.rust.yml):
+#
+#   cd rust_lab/web && trunk build --release     # produce web/dist first
+#   docker compose -f rust_lab/docker-compose.rust.yml up --build -d
+#
+# The UI build is deliberately *not* part of this image: `trunk` pulls a large
+# wasm toolchain and the API must stay buildable even before the frontend is
+# ready. When `rust_lab/web/dist/index.html` is absent the API still starts and
+# serves every `/api/lab/*` route; only `/lab/` answers 503 with a hint.
+# ---------------------------------------------------------------------------
+
+FROM rust:1-slim-bookworm AS api-builder
+
+WORKDIR /build
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+# Workspace manifests first so the dependency build is cached independently of
+# source edits. The `web` member needs a target stub only for workspace
+# resolution; `-p agriscan-lab-api` never compiles it.
+COPY rust_lab/Cargo.toml rust_lab/Cargo.lock ./
+COPY rust_lab/api/Cargo.toml ./api/Cargo.toml
+COPY rust_lab/web/Cargo.toml ./web/Cargo.toml
+RUN mkdir -p api/src web/src \
+    && printf 'fn main() {}\n' > api/src/main.rs \
+    && printf 'fn main() {}\n' > web/src/main.rs \
+    && cargo build --release -p agriscan-lab-api
+
+COPY rust_lab/api/src ./api/src
+RUN touch api/src/main.rs \
+    && cargo build --release -p agriscan-lab-api
+
+# ---------------------------------------------------------------------------
+# Runtime
+# ---------------------------------------------------------------------------
+FROM debian:bookworm-slim AS runtime
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 10001 app \
+    && useradd --uid 10001 --gid app --create-home --shell /usr/sbin/nologin app
+
+WORKDIR /app
+
+COPY --from=api-builder /build/target/release/agriscan-lab-api /usr/local/bin/agriscan-lab-api
+
+# Copy the web directory (not web/dist directly) so the image still builds when
+# the SPA has not been generated yet. Only the prebuilt dist is kept.
+COPY rust_lab/web /tmp/agriscan-web
+RUN mkdir -p /app/web \
+    && if [ -f /tmp/agriscan-web/dist/index.html ]; then \
+         cp -a /tmp/agriscan-web/dist/. /app/web/; \
+       fi \
+    && rm -rf /tmp/agriscan-web
+
+RUN mkdir -p /app/models /app/uploads/lab \
+    && chown -R app:app /app
+
+USER app
+
+ENV PORT=8080 \
+    STATIC_DIR=/app/web \
+    MODEL_DIR=/app/models \
+    UPLOAD_DIR=/app/uploads/lab \
+    RUST_LOG=info
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD curl -fsS "http://127.0.0.1:${PORT}/health" > /dev/null || exit 1
+
+CMD ["/usr/local/bin/agriscan-lab-api"]

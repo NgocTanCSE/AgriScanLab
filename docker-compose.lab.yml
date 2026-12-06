@@ -1,0 +1,87 @@
+# AgriScan Lab — standalone compose for the topic-15 lab.
+#
+#   docker compose -p agriscan-lab -f docker-compose.lab.yml up --build -d
+#   open http://localhost:8887/lab/
+#
+# This file is intentionally standalone (not an override of docker-compose.yml)
+# so it never touches the original AgriScan AI containers, database or volumes.
+
+name: agriscan-lab
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: agriscan-lab-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: agriscan_lab
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "15433:5432"
+    volumes:
+      - lab_pgdata:/var/lib/postgresql/data
+      - ./db/agriscan_schema_postgres.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/seed_data.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./db/lab_schema.sql:/docker-entrypoint-initdb.d/03-lab.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d agriscan_lab"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  lab-model:
+    build:
+      context: .
+      dockerfile: model_service/Dockerfile
+    container_name: agriscan-lab-model
+    restart: unless-stopped
+    environment:
+      MODEL_DIR: /models
+    ports:
+      - "18000:8000"
+    volumes:
+      - ./research/outputs/models:/models:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: agriscan-lab-api
+    restart: unless-stopped
+    env_file:
+      - .env.lab
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: agriscan_lab
+      DB_USER: postgres
+      DB_PASS: postgres
+      DB_DRIVER: pgsql
+      LAB_MODE: "1"
+      LAB_MODEL_URL: http://lab-model:8000
+      LAB_MODEL_NAME: hsv_svm_rice
+      LAB_MODEL_VERSION: "0.1.0"
+      REQUIRE_AUTH: "false"
+      REQUIRE_LOGIN: "false"
+      ALLOWED_ORIGINS: http://localhost:8887
+    ports:
+      - "8887:80"
+    volumes:
+      - ./db/api/uploads:/var/www/html/uploads
+      - ./lab_web:/var/www/html/lab:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      lab-model:
+        condition: service_started
+        required: false
+
+volumes:
+  lab_pgdata:

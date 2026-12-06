@@ -1,0 +1,70 @@
+# AgriScan Lab Plan B — standalone Rust stack.
+#
+#   cd rust_lab/web && trunk build --release
+#   docker compose -p agriscan-rust -f rust_lab/docker-compose.rust.yml up --build -d
+#   open http://localhost:8890/lab/
+#
+# Independent from the PHP lab stack (8887) and the main AgriScan stack (887):
+# its own project name, containers, volume and host ports (15434 / 8890).
+# Do not add this file to docker-compose.lab.yml.
+
+name: agriscan-rust-lab
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: agriscan-rust-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: agriscan_lab
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "15434:5432"
+    volumes:
+      - rust_lab_pgdata:/var/lib/postgresql/data
+      # Init scripts run once on a fresh volume. The Rust API also creates the
+      # lab tables idempotently at startup, so an existing agriscan_lab database
+      # works without re-running these scripts.
+      - ../db/agriscan_schema_postgres.sql:/docker-entrypoint-initdb.d/01-agriscan-schema.sql:ro
+      - ../db/lab_schema.sql:/docker-entrypoint-initdb.d/02-lab-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d agriscan_lab"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ..
+      dockerfile: rust_lab/Dockerfile.rust
+    container_name: agriscan-rust-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/agriscan_lab
+      PORT: "8080"
+      STATIC_DIR: /app/web
+      MODEL_DIR: /app/models
+      UPLOAD_DIR: /app/uploads/lab
+      RUST_LOG: info
+    ports:
+      - "8890:8080"
+    # Uploads are a host bind mount; run as the host user so the non-root
+    # container user can write. Override LAB_UID/LAB_GID when your UID is not
+    # 1000. Models stay read-only.
+    user: "${LAB_UID:-1000}:${LAB_GID:-1000}"
+    volumes:
+      - ./models:/app/models:ro
+      - ./uploads:/app/uploads/lab
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+volumes:
+  rust_lab_pgdata:

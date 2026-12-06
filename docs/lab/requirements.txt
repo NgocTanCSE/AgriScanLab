@@ -1,0 +1,6 @@
+# Dependencies to generate docs/lab/TieuLuan_DeTai15_AgriScanLab.docx
+python-docx
+# Native Word equations (OMML); make_report_docx.py falls back to plain text
+# and installs nothing if these are missing.
+latex2mathml
+mathml2omml

@@ -24,6 +24,7 @@ require_once __DIR__ . '/controllers/AdminNotificationsController.php';
 require_once __DIR__ . '/controllers/AdminAiController.php';
 require_once __DIR__ . '/controllers/ReportController.php';
 require_once __DIR__ . '/controllers/NotificationsController.php';
+require_once __DIR__ . '/controllers/LabController.php';
 
 /**
  * Các route của app admin (frontend_admin). Tất cả yêu cầu X-Admin-Token.
@@ -192,6 +193,11 @@ function routeRequest($method, $target) {
             return true;
         }
 
+        if (strpos($target, 'lab/') === 0) {
+            (new LabController())->handle('GET', $target);
+            return true;
+        }
+
         sendJson(['error' => 'not found'], 404);
         return true;
     }
@@ -279,6 +285,11 @@ function routeRequest($method, $target) {
             return true;
         }
 
+        if (strpos($target, 'lab/') === 0) {
+            (new LabController())->handle('POST', $target);
+            return true;
+        }
+
         sendJson(['error' => 'not found'], 404);
         return true;
     }
@@ -287,6 +298,10 @@ function routeRequest($method, $target) {
     if ($method === 'DELETE') {
         if (preg_match('#^reports/([A-Za-z0-9_]+)$#', $target)) {
             (new ReportController())->handle('DELETE', $target);
+            return true;
+        }
+        if (strpos($target, 'lab/') === 0) {
+            (new LabController())->handle('DELETE', $target);
             return true;
         }
         sendJson(['error' => 'not found'], 404);
