@@ -90,6 +90,22 @@ android/captures/
 **/*.iml
 **/*.hprof
 
+# Compiled native / JVM intermediates (catches out-of-tree builds that bypass build/)
+*.o
+*.obj
+*.so
+*.a
+*.dylib
+*.dll
+*.exe
+*.class
+*.hprof
+*.dex
+*.apk
+*.aab
+# NOTE: *.jar / *.aar intentionally NOT ignored — android/gradle/wrapper/gradle-wrapper.jar
+# is required for the build and must stay tracked.
+
 # iOS
 /ios
 
