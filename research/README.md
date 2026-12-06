@@ -4,8 +4,8 @@ Bản lab của AgriScan AI, phục vụ đề tài:
 
 > **Nhận biết bệnh trên lá, kiểm chứng chéo giữa các vườn: mô hình có học đặc điểm bệnh hay chỉ học chỗ chụp?**
 
-Repo gốc `DetectPLanet` **không bị sửa**. Mọi thay đổi nằm trong repo này
-(`AgriScanLab`, nhánh `lab/topic-15`).
+Repo `AgriScanLab` (`github.com/NgocTanCSE/AgriScanLab`) là nơi duy nhất chứa
+mọi thay đổi; nhánh làm việc chính là `main`.
 
 ## Trạng thái
 
@@ -130,4 +130,3 @@ Kết quả hold-out + external VN: [`../docs/lab/ACCURACY.md`](../docs/lab/ACCU
 
 - Kế hoạch đầy đủ: [`../tasks/lab-plan.md`](../tasks/lab-plan.md)
 - Kế hoạch Rust: [`../tasks/rust-plan-b.md`](../tasks/rust-plan-b.md)
-- App gốc (không sửa): `/home/ngoctan/Downloads/DetectPLanet`

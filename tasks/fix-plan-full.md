@@ -11,9 +11,9 @@
 
 | Layer | Location | Entry file | AppRegistry name | Package ID | Metro port (default) |
 |---|---|---|---|---|---|
-| User app | `/DetectPLanet/` (root) | `index.js` (`import App from './frontend/App'`) | `AgriScanAI` | `com.agriscan.ai` | 8081 |
-| Admin app | `/DetectPLanet/frontend_admin/` | `index.js` (`import App from './src/App'`) | `AgriScanAdmin` | `com.agriscan.admin` | 8081 (conflict!) |
-| API | `/DetectPLanet/api/` | `index.php` → `router.php` | n/a | n/a | HTTP :887 |
+| User app | `/AgriScanLab/` (root) | `index.js` (`import App from './frontend/App'`) | `AgriScanAI` | `com.agriscan.ai` | 8081 |
+| Admin app | `/AgriScanLab/frontend_admin/` | `index.js` (`import App from './src/App'`) | `AgriScanAdmin` | `com.agriscan.admin` | 8081 (conflict!) |
+| API | `/AgriScanLab/api/` | `index.php` → `router.php` | n/a | n/a | HTTP :887 |
 
 ### 1.2 User App — 10 screens
 

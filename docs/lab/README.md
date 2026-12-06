@@ -1,7 +1,7 @@
 # AgriScan Lab — chạy bằng Docker (không cần Android)
 
-Bản lab nằm ở `/home/ngoctan/Downloads/AgriScanLab`. App gốc
-`/home/ngoctan/Downloads/DetectPLanet` **không bị sửa**.
+Bản lab nằm ở `/home/ngoctan/Downloads/AgriScanLab` — repo
+`github.com/NgocTanCSE/AgriScanLab`.
 
 ## 1. Chạy nhanh
 

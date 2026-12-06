@@ -40,23 +40,23 @@ npm run validate
 
 | App | Thư mục | Metro port | Package ID |
 |---|---|---|---|
-| User app | `/DetectPLanet/` (root) | **8081** (default) | `com.agriscan.ai` |
-| Admin app | `/DetectPLanet/frontend_admin/` | **8082** (custom) | `com.agriscan.admin` |
+| User app | `/AgriScanLab/` (root) | **8081** (default) | `com.agriscan.ai` |
+| Admin app | `/AgriScanLab/frontend_admin/` | **8082** (custom) | `com.agriscan.admin` |
 
 Hai app **có thể cài song song** trên 1 emulator (package ID khác nhau). Để chạy cùng lúc:
 
 ```bash
 # Terminal 1 — Metro cho user app (port 8081)
-cd /home/ngoctan/Downloads/DetectPLanet
+cd /home/ngoctan/Downloads/AgriScanLab
 npx react-native start --port 8081   # để chạy nền (Ctrl+C để dừng)
 
 # Terminal 2 — Metro cho admin app (port 8082)
-cd /home/ngoctan/Downloads/DetectPLanet/frontend_admin
+cd /home/ngoctan/Downloads/AgriScanLab/frontend_admin
 npx react-native start --port 8082   # để chạy nền (Ctrl+C để dừng)
 
 # Cài APK (từ 2 thư mục khác nhau)
-cd /home/ngoctan/Downloads/DetectPLanet && npx react-native run-android --port 8081
-cd /home/ngoctan/Downloads/DetectPLanet/frontend_admin && npx react-native run-android --port 8082
+cd /home/ngoctan/Downloads/AgriScanLab && npx react-native run-android --port 8081
+cd /home/ngoctan/Downloads/AgriScanLab/frontend_admin && npx react-native run-android --port 8082
 
 # ADB reverse cho cả 2 port
 adb reverse tcp:8081 tcp:8081

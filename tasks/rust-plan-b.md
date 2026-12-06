@@ -2,9 +2,8 @@
 
 - **Trạng thái:** ✅ hoàn tất MVP (API + WASM UI + model JSON + Docker + parity 200/200).
 - **Ngày:** 2026-12-05
-- **Repo:** `/home/ngoctan/Downloads/AgriScanLab`
-- **Nhánh:** `lab/topic-15`
-- **App gốc:** `/home/ngoctan/Downloads/DetectPLanet` — không sửa.
+- **Repo:** `/home/ngoctan/Downloads/AgriScanLab` — `github.com/NgocTanCSE/AgriScanLab`
+- **Nhánh:** `main`
 
 ## 1. Mục tiêu
 
@@ -115,7 +114,6 @@ Port dev:
 - [x] UI `/lab/` load và 6 tab hoạt động.
 - [x] Docker stack `agriscan-rust` healthy, host `8890`; image 144 MB.
 - [x] Stack cũ `8887` vẫn chạy.
-- [x] App gốc `DetectPLanet` vẫn `git status` sạch.
 
 ## 9. Kết quả
 

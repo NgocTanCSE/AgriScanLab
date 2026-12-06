@@ -3,10 +3,10 @@
 - **Trạng thái:** kế hoạch đã chốt cấu trúc, chưa viết code nghiệp vụ.
 - **Ngày lập:** 2026-12-05
 - **Chủ đề:** Nhận biết bệnh trên lá, kiểm chứng chéo giữa các vườn — mô hình học đặc điểm bệnh hay chỉ học chỗ chụp?
-- **Repo gốc (KHÔNG ĐƯỢC SỬA):** `/home/ngoctan/Downloads/DetectPLanet`
-- **Repo lab:** `/home/ngoctan/Downloads/AgriScanLab`
-- **Nhánh lab:** `lab/topic-15`
-- **Commit gốc khi clone:** `a7d1de2cc0cce79015f0ec868ae07147b742b78f`
+- **Repo:** `/home/ngoctan/Downloads/AgriScanLab` — `github.com/NgocTanCSE/AgriScanLab`
+- **Nhánh chính:** `main`
+- **Lịch sử:** repo được tách ra từ `DetectPLanet` ở commit `a7d1de2`; từ đó
+  `DetectPLanet` không còn liên quan và không được dùng nữa.
 
 ---
 
@@ -51,34 +51,24 @@ Tạo một bản **AgriScan Lab** độc lập, phục vụ đúng đề tài 1
 
 ## 2. Clone và cô lập môi trường
 
-### 2.1 Lệnh đã chạy
+### 2.1 Lịch sử hình thành
 
-```bash
-cd /home/ngoctan/Downloads
-git clone /home/ngoctan/Downloads/DetectPLanet AgriScanLab
-cd AgriScanLab
-git switch -c lab/topic-15
-```
+Repo được tách từ `DetectPLanet` ở commit `a7d1de2`, sau đó nhánh lab được
+merge vào `main`. Hiện `AgriScanLab` là nguồn duy nhất.
 
-### 2.2 Việc phải làm ngay sau clone
+### 2.2 Trạng thái hiện tại
 
 ```bash
 cd /home/ngoctan/Downloads/AgriScanLab
 
-# Đổi tên remote cũ để không push nhầm về repo gốc
-git remote rename origin upstream
-git remote set-url --push upstream DISABLED
+# Remote duy nhất — repo lab trên GitHub
+git remote -v
+# origin  https://github.com/NgocTanCSE/AgriScanLab.git (fetch)
+# origin  https://github.com/NgocTanCSE/AgriScanLab.git (push)
 
-# Nếu có repo GitHub riêng cho lab:
-# git remote add origin git@github.com:<user>/AgriScanLab.git
-# git push -u origin lab/topic-15
-
-# Kiểm tra repo gốc vẫn sạch
-git -C /home/ngoctan/Downloads/DetectPLanet status --porcelain
-git -C /home/ngoctan/Downloads/DetectPLanet rev-parse HEAD
+# Nhánh làm việc: main (lab/topic-15 đã merge vào main)
+git status
 ```
-
-**Điều kiện đạt:** repo gốc in ra rỗng ở `status --porcelain` và HEAD vẫn là `a7d1de2...`.
 
 ### 2.3 Cô lập app Android
 
@@ -699,14 +689,11 @@ CREATE TABLE IF NOT EXISTS lab_predictions (
 ## 18. Lệnh tham khảo
 
 ```bash
-# Repo gốc — chỉ kiểm tra, không sửa
-git -C /home/ngoctan/Downloads/DetectPLanet status --porcelain
-git -C /home/ngoctan/Downloads/DetectPLanet rev-parse HEAD
-
-# Repo lab
+# Repo lab — nguồn duy nhất
 cd /home/ngoctan/Downloads/AgriScanLab
 git status
 git branch --show-current
+git remote -v
 
 # App lab
 npm install
