@@ -249,11 +249,24 @@ Entrypoint của API cũng tự chmod thư mục uploads khi container khởi đ
 - [x] Manifest + split theo `orchard_id`/nhóm chụp (`research/scripts/`).
 - [x] Rust Plan B: API + WASM UI + model JSON + parity 200/200.
 - [x] Đánh giá hold-out + external VN: `docs/lab/ACCURACY.md` (HSV 99,93% grouped / 41,51% VN; HOG 66,59% / 28,30%).
-- [ ] CNN MobileNetV3 linear probe/fine-tune.
-- [ ] Background-only/foreground-only, Grad-CAM, bootstrap/McNemar.
-- [ ] Báo cáo và slide.
+- [x] Bốn probe shortcut + ảnh khỏe mạnh + ECE + McNemar: `research/scripts/experiment_shortcut.py`
+      (viền 15% vẫn 99,93%; lưới 4×4 78,92%; 21/21 ảnh khỏe bị gán bệnh; ECE ngoài miền 0,58–0,71).
+- [x] Công thức trong báo cáo Word chuyển sang Word Equation object (OMML, sửa được bằng editor).
+- [ ] CNN MobileNetV3 linear probe/fine-tune + Grad-CAM.
+- [ ] Background-only/foreground-only bằng mask phân đoạn, background randomization.
+- [ ] Thu dữ liệu vườn thật (2–3 vườn, lớp healthy) → leave-one-orchard-out.
+- [ ] In-text citation theo mẫu của giảng viên + format bìa/mục lục theo template trường.
 
 Bản Word trả lời công thức/đề tài: **`docs/lab/TieuLuan_DeTai15_AgriScanLab.docx`**.
-Sinh lại bằng: `python3 docs/lab/make_report_docx.py`.
+
+Sinh lại (cần `latex2mathml` + `mathml2omml` để có equation object; nếu thiếu,
+script tự động fallback sang chữ thuần):
+
+```bash
+python3 -m venv --system-site-packages /tmp/venv-report
+/tmp/venv-report/bin/pip install latex2mathml mathml2omml
+/tmp/venv-report/bin/python docs/lab/make_report_docx.py
+# preview (tùy chọn): soffice --headless --convert-to pdf docs/lab/*.docx
+```
 
 Kế hoạch đầy đủ: `tasks/lab-plan.md` và `tasks/rust-plan-b.md`.
